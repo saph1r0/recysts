@@ -1,0 +1,76 @@
+# ─────────────────────────────────────────────────────────────
+# GreenFair-KuaiRec · configuración única del pipeline
+# Todo lo que cambia un resultado vive aquí (y queda en git).
+# ─────────────────────────────────────────────────────────────
+
+paths:
+  raw_dir:       data/kuairec
+  processed_dir: data/processed
+  logs_dir:      results/logs          # curvas por época (fase 4)
+  results_dir:   results
+
+device: mps                            # mps (Mac M4) | cuda | cpu
+
+# ── Fase 2 · Preparación ─────────────────────────────────────
+data:
+  positive_watch_ratio: 2.0            # Gao et al. 2022: visto completo al menos 2 veces
+  val_fraction: 0.10                   # último 10% (por tiempo) de positivos de cada usuario
+  min_train_pos_per_user: 1
+  popularity_by: positives             # positives (Abdollahpouri, Lin) | exposure (LHRL)
+  popular_top_fraction: 0.20           # top 20% = popular
+
+# ── Fase 3 · Ciclo de vida (definición LHRL) ────────────────
+lifecycle:
+  smoothing: roll3                     # roll3 | stl (STL descartado: efecto de borde)
+  stl_period: 7
+  mature_threshold: 0.80               # madurez = sigue en >= 80% del pico (sensibilidad: 0.90)
+  min_days_for_curve: 7                # menos días que esto => sin fase ("unknown")
+  window_start: "2020-07-05"           # inicio de los registros de KuaiRec
+  reference_date: null                 # null = se usa el corte temporal de validación (fase 2)
+  gate_max_abs_spearman: 0.30          # puerta: fase NO debe ser popularidad
+
+# ── Fase 4 · Entrenamiento ───────────────────────────────────
+training:
+  models: [mf, lightgcn]
+  calibration_seeds: [0, 1, 2]         # solo para fijar umbrales
+  evaluation_seeds: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  max_epochs: 200
+  embed_dim: 64
+  lr: 0.001
+  lr_by_model: {mf: 0.001, lightgcn: 0.005}   # calibrado con semilla 0 (antes del preregistro)
+  weight_decay: 0.0
+  l2_reg: 1.0e-4                       # regularización BPR sobre embeddings del batch
+  batch_size: 8192
+  lightgcn_layers: 3
+  k: 10                                # top-K de las listas
+  track_energy: true                   # CodeCarbon por corrida completa (si está instalado)
+  carbon_intensity_kg_per_kwh: null    # null = usar lo que reporte CodeCarbon
+
+# ── Fase 5 · Reglas de parada ────────────────────────────────
+stopping:
+  patience: 10
+  ges:                                  # Spillo et al. 2025 (valores del paper)
+    thresholds: [30, 40]
+    tolerances: [5, 6, 7]
+    main: {threshold: 40, tolerance: 5}  # la configuración "agresiva" que reportan en Fig. 2
+  tolerance: 5                          # k para GES-norm y FAER
+  faer_lambda: 1.0                      # peso de la equidad (fijado ANTES de ver resultados)
+  budget_fraction: 0.5                  # GES-norm y FAER se calibran a este % de épocas de Patience
+  tau_search: [1.0e-4, 1.0e+3]         # rango donde se busca τ (bisección, solo semillas de calibración)
+  sweep_points: 25                      # puntos del barrido para la figura de Pareto
+
+# ── Fase 5b · Brazos de ciclo de vida (secundario) ───────────
+arms:
+  seeds: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]   # 10 semillas: con 5, Wilcoxon no llega a p<0.05
+  base_time_fraction: 0.75             # el modelo base ve el 75% más antiguo del train
+  ranks:    {growth: 16, mature: 8, decline: 4, unknown: 8}    # A2: idea original
+  ranks_a3: {growth: 4, mature: 16, decline: 4, unknown: 8}    # A3: favorece Mature (LHRL)
+  global_rank: 8                       # A1
+  epochs: 30
+  lr: 0.001
+
+# ── Fase 6 · Evaluación ──────────────────────────────────────
+evaluation:
+  alpha: 0.05
+  bootstrap: 2000
+  ndcg_noninferiority_margin: 0.02     # H2: FAER no puede perder más de 2% relativo de NDCG

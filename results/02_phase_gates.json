@@ -1,0 +1,75 @@
+{
+  "reference_date": "2020-08-26",
+  "distribution": {
+    "decline": 5319,
+    "unknown": 3915,
+    "mature": 1179,
+    "growth": 315
+  },
+  "censored_videos": 1162,
+  "gate1_spearman": {
+    "rho": -0.1887966105491809,
+    "p": 1.0660857423499203e-55,
+    "pass": true
+  },
+  "gate2_phases_differ": {
+    "all": {
+      "n_videos": 5332,
+      "kruskal_p": 0.0,
+      "dunn": {
+        "growth_vs_mature": {
+          "p_holm": 1.3588804830971354e-14,
+          "median_diff": -0.0394174689888378
+        },
+        "growth_vs_decline": {
+          "p_holm": 0.0,
+          "median_diff": 0.35794447487753106
+        },
+        "mature_vs_decline": {
+          "p_holm": 0.0,
+          "median_diff": 0.39736194386636886
+        }
+      }
+    },
+    "popular": {
+      "n_videos": 1530,
+      "kruskal_p": 0.0,
+      "dunn": {
+        "growth_vs_mature": {
+          "p_holm": 1.8435365528185325e-05,
+          "median_diff": -0.015872443604605713
+        },
+        "growth_vs_decline": {
+          "p_holm": 0.0,
+          "median_diff": 0.3377434709120545
+        },
+        "mature_vs_decline": {
+          "p_holm": 0.0,
+          "median_diff": 0.3536159145166602
+        }
+      }
+    },
+    "longtail": {
+      "n_videos": 3802,
+      "kruskal_p": 0.0,
+      "dunn": {
+        "growth_vs_mature": {
+          "p_holm": 4.016231916447655e-11,
+          "median_diff": -0.041314580341705764
+        },
+        "growth_vs_decline": {
+          "p_holm": 0.0,
+          "median_diff": 0.3302885680603559
+        },
+        "mature_vs_decline": {
+          "p_holm": 0.0,
+          "median_diff": 0.37160314840206166
+        }
+      }
+    }
+  },
+  "gate2_pass": true,
+  "gate3_share_peak_within_7_days": 0.6162790697674418,
+  "gate3_reference_LHRL": 0.929,
+  "H3_H4_enabled": true
+}

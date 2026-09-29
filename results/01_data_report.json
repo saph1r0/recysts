@@ -1,0 +1,34 @@
+{
+  "checks": {
+    "train_test_overlap_pairs": 0,
+    "test_users_without_train": 1,
+    "test_users_excluded": [
+      4445
+    ]
+  },
+  "rows": {
+    "big": 12530806,
+    "small": 4676570
+  },
+  "positive_rate": {
+    "big": 0.07472703671256263,
+    "small": 0.04643894991414648
+  },
+  "reference_date": "2020-08-26",
+  "popularity_by": "positives",
+  "spearman_exposure_vs_positives": 0.8425947232257223,
+  "sizes": {
+    "n_users": 7176,
+    "n_items": 10728,
+    "train_pos": 845993,
+    "val_pos": 90397,
+    "test_users": 1410,
+    "test_items": 3327,
+    "test_pos": 216832,
+    "longtail_share_of_items": 0.7989373601789709
+  },
+  "sanity": {
+    "ndcg_popularity": 0.556463868975346,
+    "ndcg_random": 0.047924973196682326
+  }
+}

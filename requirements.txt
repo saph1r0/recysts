@@ -1,0 +1,8 @@
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+statsmodels>=0.14
+matplotlib>=3.8
+pyyaml>=6.0
+torch>=2.2
+codecarbon>=2.3     # opcional; sin él se registra solo el tiempo
