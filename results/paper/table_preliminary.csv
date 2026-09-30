@@ -1,0 +1,5 @@
+model,epoch,seeds,val_ndcg,test_ndcg,test_gini,test_coverage,spectral_ratio
+MF-BPR,10,3,0.0087,0.6275,0.9958,0.0465,0.9862
+MF-BPR,50,3,0.0191,0.5817,0.9893,0.131,0.8246
+MF-BPR,100,3,0.0186,0.5139,0.9659,0.2786,0.7826
+MF-BPR,200,3,0.0161,0.442,0.939,0.3475,0.7296
