@@ -104,14 +104,18 @@ def fairness_metrics(topk: np.ndarray, n_catalog: int,
 # ── Diagnóstico espectral (Lin et al., WSDM 2025) ─────────────
 def spectral_ratio(user_emb: np.ndarray, item_emb: np.ndarray) -> float:
     """
-    σ1² / Σ σk² de la matriz de scores S = U Vᵀ sin construir S:
-    los valores singulares de U Vᵀ son los de R_u R_vᵀ (QR de U y V).
+    σ1² / Σ σk² de S = U Vᵀ sin construir S ni hacer QR de la matriz grande.
+    Los σ² de U Vᵀ son los autovalores de G^{1/2} H G^{1/2}, con G = UᵀU, H = VᵀV (d×d).
     """
-    _, ru = np.linalg.qr(user_emb.astype(np.float64))
-    _, rv = np.linalg.qr(item_emb.astype(np.float64))
-    s = np.linalg.svd(ru @ rv.T, compute_uv=False)
-    s2 = s ** 2
-    return float(s2[0] / s2.sum())
+    U = np.asarray(user_emb, dtype=np.float64)
+    V = np.asarray(item_emb, dtype=np.float64)
+    if not (np.isfinite(U).all() and np.isfinite(V).all()):
+        return float("nan")                          # embeddings rotos: no colgarse
+    G, H = U.T @ U, V.T @ V
+    w, Q = np.linalg.eigh(G)
+    Gh = (Q * np.sqrt(np.clip(w, 0, None))) @ Q.T    # G^{1/2}
+    s2 = np.clip(np.linalg.eigvalsh(Gh @ H @ Gh), 0, None)
+    return float(s2.max() / s2.sum()) if s2.sum() > 0 else float("nan")
 
 
 # ── Estadística ───────────────────────────────────────────────

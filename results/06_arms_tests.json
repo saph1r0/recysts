@@ -1,0 +1,48 @@
+{
+  "gates_passed": true,
+  "phase_sizes": {
+    "growth": 315,
+    "mature": 1179,
+    "decline": 5319,
+    "unknown": 3915
+  },
+  "adapter_params": {
+    "A0_none": 0,
+    "A1_global": 86336,
+    "A2_phase": 69372,
+    "A3_phase_mature": 74768,
+    "A4_random_groups": 69372,
+    "A5_global_matched": 64752
+  },
+  "A5_vs_A2_param_gap": 0.06659747448538315,
+  "comparisons": {
+    "A2_phase_vs_A4_random_groups": {
+      "mean_diff": -0.006929713372261857,
+      "p": 1.862754693693074e-21,
+      "p_holm": 3.725509387386148e-21,
+      "wins": false
+    },
+    "A2_phase_vs_A5_global_matched": {
+      "mean_diff": -0.015249257002520866,
+      "p": 4.299376192843904e-84,
+      "p_holm": 1.7197504771375617e-83,
+      "wins": false
+    },
+    "A3_phase_mature_vs_A4_random_groups": {
+      "mean_diff": -0.00641681882713993,
+      "p": 1.7059099379936697e-17,
+      "p_holm": 1.7059099379936697e-17,
+      "wins": false
+    },
+    "A3_phase_mature_vs_A5_global_matched": {
+      "mean_diff": -0.014736362457398936,
+      "p": 3.1840042851319044e-76,
+      "p_holm": 9.552012855395714e-76,
+      "wins": false
+    }
+  },
+  "H4_supported": {
+    "A2_phase": false,
+    "A3_phase_mature": false
+  }
+}

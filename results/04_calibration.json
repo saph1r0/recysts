@@ -1,0 +1,30 @@
+{
+  "mf": {
+    "norm_constants": {
+      "acc_min": 0.0013000789319897333,
+      "acc_max": 0.021524192328659635,
+      "fair_min": 0.002565313355583928,
+      "fair_max": 0.46968725589790444
+    },
+    "patience_epochs_calib": 49.666666666666664,
+    "target_epochs": 24.833333333333332,
+    "tau_ges_norm": 6.292571007878093,
+    "tau_faer": 5.0480657166674705,
+    "faer_lambda": 1.0,
+    "tolerance": 5
+  },
+  "lightgcn": {
+    "norm_constants": {
+      "acc_min": 0.008067758814622966,
+      "acc_max": 0.03714440643512287,
+      "fair_min": 0.0014217410771789247,
+      "fair_max": 0.11417854981498358
+    },
+    "patience_epochs_calib": 33.0,
+    "target_epochs": 16.5,
+    "tau_ges_norm": 6.493816315762113,
+    "tau_faer": 10.746078283213174,
+    "faer_lambda": 1.0,
+    "tolerance": 5
+  }
+}
