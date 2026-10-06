@@ -41,7 +41,12 @@ sobre las listas de validación corregidas) se suavizan con media móvil **causa
 **3. Regla.** FAER v2ₑ = E·(Δâₑ + λ·Δf̂ₑ) sobre las señales suavizadas, con λ = 1. Para cuando
 FAER v2 < τ durante más de k = 5 épocas seguidas (igual que v1).
 
-**4. Calibración (solo semillas 0–9, solo validación).**
+**4. Salvaguarda común (FAER v1, FAER v2 y ablaciones).** Ninguna regla FAER puede parar antes
+de la época en que el Gini de validación del modelo sin corregir alcanza su máximo. Antes de ese
+pico el modelo es casi aleatorio y su Gini bajo no refleja equidad sino falta de entrenamiento.
+(Esta salvaguarda se añadió tras una prueba con datos sintéticos, antes de cualquier corrida real.)
+
+**5. Calibración (solo semillas 0–9, solo validación).**
 - α*: en la época que usa Patience en cada semilla de calibración, el α de la grilla con menor
   Gini de validación medio, sujeto a que el NDCG de validación medio sea ≥ 98% del de α = 0.
 - τ: bisección para gastar en promedio el 50% de las épocas de Patience (como en v1).
