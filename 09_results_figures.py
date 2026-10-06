@@ -1,0 +1,428 @@
+"""
+09_results_figures.py · figuras de RESULTADOS (fase 6 + análisis exploratorio).
+
+SOLO LEE archivos ya generados. Todo número que aparece en una figura se calcula
+aquí desde esos archivos y se guarda en results/figures/*.csv (trazabilidad).
+Solo se usan semillas de EVALUACIÓN para reportar; la opción A fija sus metas
+de equidad con semillas de CALIBRACIÓN y validación (sin mirar la prueba).
+
+  R1_trajectories     curvas por época (media y rango entre semillas) con la época
+                      que usa cada regla marcada encima                       [confirmatorio]
+  R2_epoch_vs_fair    Gini y cobertura en prueba vs época usada, todas las reglas [exploratorio]
+  R3_spectral         mecanismo: ratio espectral σ1²/Σσk² vs Gini en cada época  [exploratorio]
+  R4_fairness_price   opción A: parada con meta de equidad en validación →
+                      energía y NDCG que cuesta cada nivel de Gini           [exploratorio]
+  R5_hypotheses       pruebas preregistradas H1–H2 (05_tests.json)           [confirmatorio]
+  R6_ges_energy       sensibilidad de GES a la escala de energía             [exploratorio]
+  R7_arms             brazos de ciclo de vida A0–A5 (H4)                      [confirmatorio]
+
+Uso:  python 09_results_figures.py            # etiquetas en inglés (artículo JOIV)
+      python 09_results_figures.py --lang es  # etiquetas en español
+"""
+import argparse
+import textwrap
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import LogNorm
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+from common import load_config, load_json
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--lang", choices=["en", "es"], default="en")
+LANG = ap.parse_args().lang
+
+
+def L(en, es):
+    return en if LANG == "en" else es
+
+
+cfg = load_config()
+P, T = cfg["paths"], cfg["training"]
+EVAL, CALIB, E = T["evaluation_seeds"], T["calibration_seeds"], T["max_epochs"]
+OUT = P["results_dir"] / "figures"
+OUT.mkdir(parents=True, exist_ok=True)
+
+# ── estilo ────────────────────────────────────────────────────
+plt.rcParams.update({
+    "font.size": 9, "axes.titlesize": 10, "axes.titleweight": "bold", "axes.labelsize": 9,
+    "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
+    "grid.color": "#E5E7EB", "grid.linewidth": 0.6, "legend.frameon": False,
+    "savefig.bbox": "tight", "figure.dpi": 110,
+})
+MODEL = {"mf": "MF-BPR", "lightgcn": "LightGCN"}
+MODEL_C = {"mf": "#0F766E", "lightgcn": "#B45309"}
+RULES = ["full", "patience", "ges", "ges_norm", "faer"]
+RULE_L = {"full": "Full (200)", "patience": "Patience", "ges": "GES (Spillo)",
+          "ges_norm": "GES-norm", "faer": "FAER"}
+RULE_C = {"full": "#111827", "patience": "#2563EB", "ges": "#F59E0B",
+          "ges_norm": "#64748B", "faer": "#7C3AED"}
+RULE_M = {"full": "X", "patience": "s", "ges": "^", "ges_norm": "D", "faer": "o"}
+POP_C = "#DC2626"
+
+
+def save(fig, name, data: dict | None = None):
+    fig.savefig(OUT / f"{name}.png", dpi=300)
+    fig.savefig(OUT / f"{name}.pdf")
+    plt.close(fig)
+    for suffix, df in (data or {}).items():
+        df.to_csv(OUT / f"{name}{suffix}.csv", index=False)
+    print(f"  ✓ {name}")
+
+
+def caption(fig, text):
+    fig.text(0.5, -0.01, textwrap.fill(text, 110), ha="center", va="top", fontsize=8, color="#6B7280")
+
+
+# ── datos ─────────────────────────────────────────────────────
+def load_logs(model, seeds):
+    out = {}
+    for s in seeds:
+        f = P["logs_dir"] / f"{model}_seed{s}.csv"
+        if f.exists():
+            out[s] = pd.read_csv(f)
+    return out
+
+
+logs = {m: load_logs(m, EVAL) for m in T["models"]}
+cal_logs = {m: load_logs(m, CALIB) for m in T["models"]}
+models = [m for m in T["models"] if logs[m]]
+stops = pd.read_csv(P["results_dir"] / "04_stops.csv")
+ev = stops[stops.split == "eval"]
+pop_ndcg = load_json(P["results_dir"] / "01_data_report.json")["sanity"]["ndcg_popularity"]
+has_energy = all(d.cum_energy_kwh.notna().all() for m in models for d in logs[m].values())
+COST_COL = "cum_energy_kwh" if has_energy else "cum_train_seconds"
+COST_SCALE = 1000.0 if has_energy else 1.0
+COST_LABEL = L("Training energy (Wh)", "Energía de entrenamiento (Wh)") if has_energy \
+    else L("Training time (s)", "Tiempo de entrenamiento (s)")
+
+
+def stack(model, col):
+    return np.stack([d[col].values for d in logs[model].values()])
+
+
+print(f"Semillas de evaluación: {len(logs[models[0]])} · modelos: {models} · salida: {OUT}")
+
+# ══════════════════════════════════════════════════════════════
+# R1 · trayectorias por época con las reglas encima
+# ══════════════════════════════════════════════════════════════
+panels = [("test_ndcg", L("NDCG@10 (test) ↑", "NDCG@10 (prueba) ↑")),
+          ("test_gini", L("Gini@10 (test) ↓", "Gini@10 (prueba) ↓")),
+          ("test_coverage", L("Catalog coverage (test) ↑", "Cobertura del catálogo (prueba) ↑")),
+          ("spectral_ratio", "σ₁² / Σσₖ²  " + L("(popularity direction)", "(dirección de popularidad)"))]
+panels = [p for p in panels if all(p[0] in d for m in models for d in logs[m].values())]
+fig, axes = plt.subplots(len(panels), len(models), figsize=(3.6 * len(models), 2.15 * len(panels)),
+                         sharex=True, squeeze=False)
+rows = []
+ep = np.arange(1, E + 1)
+for c, m in enumerate(models):
+    for r, (col, lab) in enumerate(panels):
+        ax = axes[r, c]
+        Y = stack(m, col)
+        ax.fill_between(ep, Y.min(0), Y.max(0), color=MODEL_C[m], alpha=0.15, lw=0)
+        ax.plot(ep, Y.mean(0), color=MODEL_C[m], lw=1.6)
+        rows += [{"model": m, "metric": col, "epoch": e, "mean": mu, "min": lo, "max": hi}
+                 for e, mu, lo, hi in zip(ep, Y.mean(0), Y.min(0), Y.max(0))]
+        if col == "test_ndcg":
+            ax.axhline(pop_ndcg, color=POP_C, ls="--", lw=1)
+            ax.text(1.1, pop_ndcg, L(f" Popularity = {pop_ndcg:.3f}", f" Popularidad = {pop_ndcg:.3f}"),
+                    color=POP_C, fontsize=7.5, va="bottom")
+        if col in ev.columns:
+            for rule in RULES:
+                sub = ev[(ev.model == m) & (ev.rule == rule)]
+                if len(sub):
+                    ax.scatter(sub.used_epoch.mean(), sub[col].mean(), marker=RULE_M[rule], s=46,
+                               color=RULE_C[rule], edgecolor="white", lw=0.8, zorder=5,
+                               label=RULE_L[rule] if (r == 0 and c == 0) else None)
+        ax.set_xscale("log")
+        if c == 0:
+            ax.set_ylabel(lab)
+        if r == 0:
+            ax.set_title(MODEL[m], color=MODEL_C[m])
+    axes[-1, c].set_xlabel(L("Epoch (log scale)", "Época (escala log)"))
+fig.legend(loc="upper center", ncol=5, bbox_to_anchor=(0.5, 1.02), fontsize=8)
+fig.suptitle(L("Every stopping rule picks a point on the SAME trajectory",
+               "Todas las reglas de parada eligen un punto de la MISMA trayectoria"),
+             y=1.06, fontsize=11, fontweight="bold")
+fig.tight_layout()
+caption(fig, L(f"Line = mean of {len(logs[models[0]])} evaluation seeds · band = min–max · "
+               "markers = mean epoch and mean metric of each rule.",
+               f"Línea = media de {len(logs[models[0]])} semillas de evaluación · banda = mín–máx · "
+               "marcadores = época y métrica media de cada regla."))
+save(fig, "R1_trajectories", {"": pd.DataFrame(rows)})
+
+# ══════════════════════════════════════════════════════════════
+# R2 · la equidad depende de la época usada, no de la regla
+# ══════════════════════════════════════════════════════════════
+fair_cols = [c for c in ("test_gini", "test_coverage") if c in ev.columns]
+fig, axes = plt.subplots(len(fair_cols), len(models), figsize=(3.6 * len(models), 2.8 * len(fair_cols)),
+                         squeeze=False)
+rho_rows = []
+for c, m in enumerate(models):
+    em = ev[ev.model == m]
+    for r, col in enumerate(fair_cols):
+        ax = axes[r, c]
+        Y = stack(m, col)
+        ax.plot(ep, Y.mean(0), color="#D1D5DB", lw=3, zorder=1,
+                label=L("mean trajectory", "trayectoria media") if (r == 0 and c == 0) else None)
+        other = em[~em.rule.isin(RULES)]
+        ax.scatter(other.used_epoch, other[col], s=10, color="#9CA3AF", alpha=0.6, zorder=2,
+                   label=L("GES grid", "grilla GES") if (r == 0 and c == 0) else None)
+        for rule in RULES:
+            sub = em[em.rule == rule]
+            ax.scatter(sub.used_epoch, sub[col], marker=RULE_M[rule], s=26, color=RULE_C[rule],
+                       edgecolor="white", lw=0.5, zorder=3,
+                       label=RULE_L[rule] if (r == 0 and c == 0) else None)
+        rho, p = stats.spearmanr(em.used_epoch, em[col])
+        rho_rows.append({"model": m, "metric": col, "spearman_rho": rho, "p": p, "n": len(em)})
+        ax.set_xscale("log")
+        x0 = max(1, em.used_epoch.min() / 1.4)                   # zona que usan las reglas
+        vis = np.concatenate([em[col].values, Y.mean(0)[ep >= x0]])
+        pad = 0.08 * (vis.max() - vis.min() + 1e-9)
+        ax.set_xlim(x0, E * 1.15)
+        ax.set_ylim(vis.min() - pad, vis.max() + pad)
+        ax.set_ylabel({"test_gini": "Gini@10 ↓", "test_coverage": L("Coverage ↑", "Cobertura ↑")}[col])
+        ax.set_title(f"{MODEL[m]}  ·  Spearman ρ = {rho:+.3f}  (n = {len(em)})", color=MODEL_C[m], fontsize=9)
+        if r == len(fair_cols) - 1:
+            ax.set_xlabel(L("Epoch used by the rule (log)", "Época usada por la regla (log)"))
+fig.legend(loc="upper center", ncol=7, bbox_to_anchor=(0.5, 1.03), fontsize=7.5)
+fig.suptitle(L("Fairness is set by WHEN training stops, not by WHICH rule stops it",
+               "La equidad la fija CUÁNDO se para, no QUÉ regla para"), y=1.07, fontsize=11, fontweight="bold")
+fig.tight_layout()
+caption(fig, L("Every evaluation run of every rule (04_stops.csv). The x-axis starts just before the earliest epoch "
+               "any rule used; the random-initialisation epochs are shown in R1.",
+               "Todas las corridas de evaluación de todas las reglas (04_stops.csv). El eje x empieza justo antes "
+               "de la primera época usada por alguna regla; las épocas de inicialización aleatoria están en R1."))
+save(fig, "R2_epoch_vs_fair", {"_spearman": pd.DataFrame(rho_rows)})
+
+# ══════════════════════════════════════════════════════════════
+# R3 · mecanismo espectral (Lin et al. 2025)
+# ══════════════════════════════════════════════════════════════
+fig, axes = plt.subplots(1, len(models), figsize=(3.8 * len(models), 3.2), squeeze=False)
+mech = []
+for c, m in enumerate(models):
+    ax = axes[0, c]
+    df = pd.concat([d.assign(seed=s) for s, d in logs[m].items()])
+    sc = ax.scatter(df.spectral_ratio, df.test_gini, c=df.epoch, cmap="viridis",
+                    norm=LogNorm(1, E), s=6, alpha=0.8, lw=0)
+    after = df[df.epoch >= 10]                       # tras la fase inicial aleatoria
+    rho_all = stats.spearmanr(df.spectral_ratio, df.test_gini)[0]
+    rho_10 = stats.spearmanr(after.spectral_ratio, after.test_gini)[0]
+    mech.append({"model": m, "rho_all_epochs": rho_all, "rho_epoch_ge_10": rho_10, "n": len(df)})
+    ax.text(0.03, 0.97, L(f"ρ (epoch ≥ 10) = {rho_10:+.3f}\nρ (all epochs) = {rho_all:+.3f}",
+                          f"ρ (época ≥ 10) = {rho_10:+.3f}\nρ (todas) = {rho_all:+.3f}"),
+            transform=ax.transAxes, va="top", fontsize=8.5, fontweight="bold",
+            bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="#E5E7EB"))
+    ax.set_xlabel("σ₁² / Σσₖ²")
+    ax.set_ylabel("Gini@10 (test) ↓" if c == 0 else "")
+    ax.set_title(MODEL[m], color=MODEL_C[m])
+cb = fig.colorbar(sc, ax=axes.ravel().tolist(), pad=0.02)
+cb.set_label(L("Epoch", "Época"))
+fig.suptitle(L("Exposure concentrates when one spectral direction dominates the score matrix",
+               "La exposición se concentra cuando una dirección espectral domina los puntajes"),
+             y=1.03, fontsize=11, fontweight="bold")
+save(fig, "R3_spectral", {"": pd.DataFrame(mech)})
+
+# ══════════════════════════════════════════════════════════════
+# R4 · opción A: precio de la equidad (parada con meta de Gini en validación)
+# ══════════════════════════════════════════════════════════════
+def fair_stop(df, target):
+    """Primera época DESPUÉS del pico de val_gini en que val_gini ≤ meta (decide con validación)."""
+    g = df.val_gini.values
+    peak = int(np.argmax(g))
+    hit = np.where(g[peak:] <= target)[0]
+    return (peak + int(hit[0]) + 1, True) if len(hit) else (len(g), False)
+
+
+price = []
+for m in models:
+    cal = list(cal_logs[m].values()) or list(logs[m].values())   # metas SOLO con calibración
+    hi = np.mean([d.val_gini.max() for d in cal])
+    lo = np.mean([d.val_gini.iloc[-1] for d in cal])
+    for target in np.linspace(hi, lo, 14)[1:]:
+        for s, d in logs[m].items():
+            e, ok = fair_stop(d, target)
+            r = d.iloc[e - 1]
+            price.append({"model": m, "target_val_gini": target, "seed": s, "stop_epoch": e, "reached": ok,
+                          "cost": r[COST_COL] * COST_SCALE, "test_gini": r.test_gini, "test_ndcg": r.test_ndcg,
+                          "test_coverage": r.get("test_coverage", np.nan)})
+price = pd.DataFrame(price)
+curve = price.groupby(["model", "target_val_gini"]).agg(
+    stop_epoch=("stop_epoch", "mean"), reached=("reached", "mean"), cost=("cost", "mean"),
+    test_gini=("test_gini", "mean"), test_ndcg=("test_ndcg", "mean"),
+    test_coverage=("test_coverage", "mean")).reset_index()
+
+fig, axes = plt.subplots(len(models), 2, figsize=(7.6, 3.0 * len(models)), squeeze=False)
+for r, m in enumerate(models):
+    cm = curve[curve.model == m].sort_values("cost")
+    em = ev[ev.model == m]
+    for c, (col, lab) in enumerate([("test_gini", "Gini@10 (test) ↓"), ("test_ndcg", "NDCG@10 (test) ↑")]):
+        ax = axes[r, c]
+        ax.plot(cm.cost, cm[col], "-", color=MODEL_C[m], lw=2, zorder=2,
+                label=L("fairness-target stopping", "parada con meta de equidad") if r == 0 and c == 0 else None)
+        ax.scatter(cm.cost, cm[col], s=14, color=MODEL_C[m], zorder=3)
+        for rule in RULES:
+            sub = em[em.rule == rule]
+            if len(sub):
+                x = (sub.energy_kwh.mean() * 1000) if has_energy else sub.train_seconds.mean()
+                ax.scatter(x, sub[col].mean(), marker=RULE_M[rule], s=60, color=RULE_C[rule],
+                           edgecolor="white", lw=0.8, zorder=4,
+                           label=RULE_L[rule] if r == 0 and c == 0 else None)
+        if col == "test_ndcg":
+            ax.axhline(pop_ndcg, color=POP_C, ls="--", lw=1)
+            ax.text(ax.get_xlim()[1], pop_ndcg, L("Popularity ", "Popularidad "), color=POP_C,
+                    fontsize=7.5, ha="right", va="bottom")
+        ax.set_ylabel(lab)
+        ax.set_title(f"{MODEL[m]}", color=MODEL_C[m])
+        if r == len(models) - 1:
+            ax.set_xlabel(COST_LABEL)
+fig.legend(loc="upper center", ncol=6, bbox_to_anchor=(0.5, 1.03), fontsize=7.5)
+fig.suptitle(L("The price of fairness: energy and accuracy needed for each Gini level  [exploratory]",
+               "El precio de la equidad: energía y precisión de cada nivel de Gini  [exploratorio]"),
+             y=1.07, fontsize=11, fontweight="bold")
+fig.tight_layout()
+save(fig, "R4_fairness_price", {"": curve, "_per_seed": price})
+
+# ══════════════════════════════════════════════════════════════
+# R5 · pruebas preregistradas (forest plot)
+# ══════════════════════════════════════════════════════════════
+f_tests = P["results_dir"] / "05_tests.json"
+if f_tests.exists():
+    tests = load_json(f_tests)
+    rows = []
+    for m, res in tests.items():
+        for name, v in res.items():
+            if isinstance(v, dict) and "ci95" in v and "mean_diff" in v:
+                lo_, hi_ = (v["ci95"] + [np.nan, np.nan])[:2]
+                rows.append({"model": m, "test": name, "diff": v["mean_diff"], "lo": lo_, "hi": hi_,
+                             "p_holm": v.get("p_holm", np.nan), "significant": v.get("significant", False)})
+    fr = pd.DataFrame(rows)
+    fr = fr[~fr.test.str.contains("epochs")]                       # épocas: no es una hipótesis
+    ni = pd.DataFrame([{"model": m, **res["H2_ndcg_noninferiority"]} for m, res in tests.items()
+                       if "H2_ndcg_noninferiority" in res])
+    pretty = {"H1a_gini_ges_vs_patience": "H1a  Gini: GES − Patience",
+              "H1b_gini_gesnorm_vs_patience": "H1b  Gini: GES-norm − Patience",
+              "H2_gini_faer_vs_gesnorm": "H2   Gini: FAER − GES-norm"}
+    fr["label"] = fr.test.map(lambda t: pretty.get(t, t.replace("_", " ")))
+    labels = list(dict.fromkeys(fr.label))
+    fig, axes = plt.subplots(1, 2, figsize=(9.2, 0.55 * len(labels) * len(models) + 1.6),
+                             gridspec_kw={"width_ratios": [1.6, 1]})
+    ax = axes[0]
+    yt, yl = [], []
+    for i, lab in enumerate(labels):
+        for j, m in enumerate(models):
+            row = fr[(fr.label == lab) & (fr.model == m)]
+            if row.empty:
+                continue
+            row = row.iloc[0]
+            y = -(i * (len(models) + 0.8) + j)
+            ax.errorbar(row["diff"], y, xerr=[[row["diff"] - row.lo], [row.hi - row["diff"]]],
+                        fmt="o", color=MODEL_C[m], ms=6, capsize=3, lw=1.5,
+                        mfc=MODEL_C[m] if row.significant else "white")
+            ax.text(1.01, y, f"p_Holm={row.p_holm:.3f}{' *' if row.significant else ''}",
+                    transform=ax.get_yaxis_transform(), va="center", fontsize=7.5, color=MODEL_C[m])
+            yt.append(y)
+            yl.append(f"{lab}  [{MODEL[m]}]")
+    ax.axvline(0, color="#111827", lw=0.8)
+    ax.xaxis.set_major_locator(plt.MaxNLocator(5))
+    ax.set_yticks(yt, yl, fontsize=8)
+    ax.set_xlabel(L("Paired difference (mean over 10 seeds, 95% bootstrap CI)",
+                    "Diferencia pareada (media de 10 semillas, IC 95% bootstrap)"))
+    ax.set_title(L("H1–H2: fairness  (filled = significant after Holm)",
+                   "H1–H2: equidad  (relleno = significativo tras Holm)"), loc="left")
+    ax.grid(axis="y", visible=False)
+    ax = axes[1]
+    for j, r_ in ni.reset_index(drop=True).iterrows():
+        m = r_.model
+        lo_, hi_ = r_.ci95
+        ax.errorbar(r_.rel_diff_mean * 100, -j, xerr=[[(r_.rel_diff_mean - lo_) * 100], [(hi_ - r_.rel_diff_mean) * 100]],
+                    fmt="o", color=MODEL_C[m], ms=7, capsize=3, lw=1.5)
+        ax.text(hi_ * 100, -j + 0.18, L("PASSES" if r_["pass"] else "FAILS", "PASA" if r_["pass"] else "FALLA"),
+                fontsize=8, fontweight="bold", color="#15803D" if r_["pass"] else POP_C)
+    ax.axvline(r_.margin * 100 if len(ni) else -2, color=POP_C, ls="--", lw=1)
+    ax.axvline(0, color="#111827", lw=0.8)
+    ax.set_yticks(-np.arange(len(ni)), [MODEL[m] for m in ni.model])
+    ax.set_ylim(-len(ni) + 0.4, 0.6)
+    ax.set_xlabel(L("Relative NDCG@10 difference FAER vs GES-norm (%)",
+                    "Diferencia relativa de NDCG@10 FAER vs GES-norm (%)"))
+    ax.set_title(L("H2: non-inferiority (margin −2%)", "H2: no inferioridad (margen −2%)"), loc="left")
+    ax.grid(axis="y", visible=False)
+    fig.suptitle(L("Preregistered tests (evaluation seeds 10–19)", "Pruebas preregistradas (semillas 10–19)"),
+                 y=1.02, fontsize=11, fontweight="bold")
+    fig.tight_layout()
+    save(fig, "R5_hypotheses", {"": fr, "_noninferiority": ni.assign(ci95=ni.ci95.astype(str))})
+
+# ══════════════════════════════════════════════════════════════
+# R6 · sensibilidad de GES a la escala de energía
+# ══════════════════════════════════════════════════════════════
+f_ges = P["results_dir"] / "exploratory_ges_energy_scale.csv"
+if f_ges.exists():
+    gs = pd.read_csv(f_ges)
+    agg = gs.groupby(["model", "factor"]).agg(stop=("stop", "mean"), stop_sd=("stop", "std"),
+                                              dgini=("dgini_vs_patience", "mean"),
+                                              dgini_sd=("dgini_vs_patience", "std")).reset_index()
+    fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.1))
+    for m in agg.model.unique():
+        a = agg[agg.model == m]
+        axes[0].errorbar(a.factor, a.stop, yerr=a.stop_sd, fmt="o-", color=MODEL_C[m], capsize=3, label=MODEL[m])
+        pat = ev[(ev.model == m) & (ev.rule == "patience")].used_epoch.mean()
+        axes[0].axhline(pat, color=MODEL_C[m], ls=":", lw=1)
+        axes[0].text(a.factor.max(), pat, L(f" Patience ({MODEL[m]})", f" Patience ({MODEL[m]})"),
+                     color=MODEL_C[m], fontsize=7, va="bottom", ha="right")
+        axes[1].errorbar(a.factor, a.dgini, yerr=a.dgini_sd, fmt="o-", color=MODEL_C[m], capsize=3)
+    for ax in axes:
+        ax.set_xscale("log", base=2)
+        ax.set_xticks(sorted(agg.factor.unique()), [f"×{f:g}" for f in sorted(agg.factor.unique())])
+        ax.axvline(1, color="#9CA3AF", lw=0.8)
+        ax.set_xlabel(L("Energy per epoch relative to measured (×1 = this laptop, Peru grid)",
+                        "Energía por época relativa a la medida (×1 = esta laptop, red de Perú)"), fontsize=8)
+    axes[0].set_ylabel(L("GES stop epoch (mean ± SD)", "Época de parada de GES (media ± DE)"))
+    axes[0].legend(fontsize=8)
+    axes[1].axhline(0, color="#111827", lw=0.8)
+    axes[1].set_ylabel(L("ΔGini GES − Patience", "ΔGini GES − Patience"))
+    fig.suptitle(L("With absolute thresholds, GES depends on hardware and grid  [exploratory]",
+                   "Con umbrales absolutos, GES depende del hardware y la red  [exploratorio]"),
+                 y=1.03, fontsize=11, fontweight="bold")
+    fig.tight_layout()
+    save(fig, "R6_ges_energy", {"": agg})
+
+# ══════════════════════════════════════════════════════════════
+# R7 · brazos de ciclo de vida
+# ══════════════════════════════════════════════════════════════
+f_arms = P["results_dir"] / "06_arms.csv"
+if f_arms.exists():
+    arms = pd.read_csv(f_arms)
+    order = [a for a in ["A0_none", "A1_global", "A2_phase", "A3_phase_mature", "A4_random_groups",
+                         "A5_global_matched"] if a in set(arms.arm)]
+    ARM_C = {"A0_none": "#9CA3AF", "A1_global": "#64748B", "A2_phase": "#0F766E", "A3_phase_mature": "#14B8A6",
+             "A4_random_groups": "#B45309", "A5_global_matched": "#F59E0B"}
+    short = {a: a.split("_")[0] for a in order}
+    cols = [("test_ndcg", "NDCG@10 ↑"), ("test_gini", "Gini@10 ↓"), ("test_aplt", L("Long-tail share ↑", "Cuota cola larga ↑"))]
+    fig, axes = plt.subplots(1, 3, figsize=(10, 3.1))
+    rng = np.random.default_rng(0)
+    for ax, (col, lab) in zip(axes, cols):
+        for k, a in enumerate(order):
+            v = arms[arms.arm == a][col].values
+            ax.bar(k, v.mean(), color=ARM_C[a], alpha=0.85, width=0.7)
+            ax.scatter(k + rng.uniform(-0.18, 0.18, len(v)), v, s=9, color="#111827", alpha=0.6, zorder=3)
+        ax.set_xticks(range(len(order)), [short[a] for a in order])
+        ax.set_ylabel(lab)
+        lo_, hi_ = arms[col].min(), arms[col].max()
+        ax.set_ylim(max(0, lo_ - 0.1 * (hi_ - lo_ + 1e-9)), hi_ + 0.1 * (hi_ - lo_ + 1e-9))
+    f_t = P["results_dir"] / "06_arms_tests.json"
+    if f_t.exists():
+        h4 = load_json(f_t).get("H4_supported", {})
+        txt = "  ·  ".join(f"{k.split('_')[0]}: {L('supported' if v else 'not supported', 'se apoya' if v else 'no se apoya')}"
+                          for k, v in h4.items())
+        axes[0].text(0, -0.28, "H4 → " + txt, transform=axes[0].transAxes, fontsize=8, fontweight="bold")
+    fig.suptitle(L("Lifecycle-aware LoRA vs controls (A4 random groups, A5 size-matched)",
+                   "LoRA por fase vs controles (A4 grupos aleatorios, A5 mismo tamaño)"),
+                 y=1.03, fontsize=11, fontweight="bold")
+    fig.tight_layout()
+    save(fig, "R7_arms", {"": arms.groupby("arm")[[c for c, _ in cols]].agg(["mean", "std"]).reset_index()})
+
+print(f"\nListo. Figuras (PNG 300 dpi + PDF) y datos de cada figura (CSV) en {OUT}")
