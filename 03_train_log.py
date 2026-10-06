@@ -34,7 +34,14 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--model", choices=["mf", "lightgcn"])
 ap.add_argument("--seed", type=int)
 ap.add_argument("--epochs", type=int, default=T["max_epochs"])
+ap.add_argument("--v2", action="store_true",
+                help="Estudio 2: registra métricas con corrección (FAER v2) en logs_v2/")
 args = ap.parse_args()
+V2 = cfg["faer_v2"] if args.v2 else None
+if V2:
+    from faer_v2 import make_context, epoch_metrics
+    P["logs_dir"] = P["logs_v2_dir"]          # logs del Estudio 2 separados del Estudio 1
+    P["logs_dir"].mkdir(parents=True, exist_ok=True)
 
 
 # ── datos ─────────────────────────────────────────────────────
@@ -51,6 +58,8 @@ val_truth = list(val_truth_s.values)
 col_of = {it: c for c, it in enumerate(test_items)}
 test_truth_s = pd.Series(d["test_i"]).groupby(d["test_u"]).apply(lambda s: {col_of[i] for i in s})
 test_truth = [test_truth_s.get(u, set()) for u in test_users]
+v2ctx = make_context(d, val_users, val_truth, train_items_of, test_users, test_items,
+                     test_truth, V2["alphas"], K) if V2 else None
 
 
 def run(model_name: str, seed: int, epochs: int):
@@ -106,6 +115,8 @@ def run(model_name: str, seed: int, epochs: int):
                "test_ndcg": np.nanmean(nd_t), "test_recall": np.nanmean(rc_t),
                **{f"test_{k}": v for k, v in fair_t.items()},
                "spectral_ratio": spectral_ratio(Uf.cpu().numpy(), Vf.cpu().numpy())}
+        if V2:
+            row.update(epoch_metrics(Uf, Vf, v2ctx, device))
         log.append(row)
         if epoch == 1 or epoch % 10 == 0 or epoch == epochs:
             print(f"  [{model_name} s{seed}] ep {epoch:3d} loss={row['loss']:.4f} "
@@ -145,8 +156,10 @@ def run(model_name: str, seed: int, epochs: int):
 
 
 if __name__ == "__main__":
-    models = [args.model] if args.model else T["models"]
-    seeds = [args.seed] if args.seed is not None else T["calibration_seeds"] + T["evaluation_seeds"]
+    models = [args.model] if args.model else (V2["models"] if V2 else T["models"])
+    seeds = [args.seed] if args.seed is not None else (
+        V2["calibration_seeds"] + V2["evaluation_seeds"] if V2
+        else T["calibration_seeds"] + T["evaluation_seeds"])
     for m in models:
         for s in seeds:
             run(m, s, args.epochs)
