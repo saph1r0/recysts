@@ -1,0 +1,75 @@
+{
+  "mf": {
+    "calibration_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "target_epochs": 37.5,
+    "budget_epoch": 38,
+    "alpha_star": 0.25,
+    "alpha_table_at_patience_epoch": {
+      "0.0": {
+        "val_ndcg": 0.0211766767270785,
+        "val_gini": 0.9579573644012584
+      },
+      "0.1": {
+        "val_ndcg": 0.0213357705629531,
+        "val_gini": 0.9440349496203374
+      },
+      "0.25": {
+        "val_ndcg": 0.0212301543119077,
+        "val_gini": 0.912750347166447
+      },
+      "0.5": {
+        "val_ndcg": 0.0188027702371308,
+        "val_gini": 0.8224333709199295
+      },
+      "1.0": {
+        "val_ndcg": 0.0044523828953802,
+        "val_gini": 0.7613765776680701
+      }
+    },
+    "ndcg_floor": 0.02075314319253693,
+    "taus": {
+      "faer_v1": 10.746078283213174,
+      "faer_v1_calib_mean_epochs": 38.0,
+      "faer_v2": 5.0480657166674705,
+      "faer_v2_calib_mean_epochs": 38.0,
+      "v2_nosmooth": 10.746078283213174,
+      "v2_nosmooth_calib_mean_epochs": 38.0,
+      "v2_noalpha": 3.9241897584845358,
+      "v2_noalpha_calib_mean_epochs": 38.0
+    },
+    "norm_constants": {
+      "v1": {
+        "acc_min": 0.0012496993157353,
+        "acc_max": 0.0217034834335262,
+        "fair_min": 0.0026869637454626227,
+        "fair_max": 0.46841462292849956
+      },
+      "a_star": {
+        "acc_min": 0.0006421174770878,
+        "acc_max": 0.0220301752066717,
+        "fair_min": 0.003275335493902576,
+        "fair_max": 0.38133113157621545
+      },
+      "a0": {
+        "acc_min": 0.0012496993157353,
+        "acc_max": 0.0217034834335262,
+        "fair_min": 0.0026869637454626227,
+        "fair_max": 0.46841462292849956
+      }
+    },
+    "smooth_window": 5,
+    "faer_lambda": 1.0,
+    "tolerance": 5
+  }
+}
