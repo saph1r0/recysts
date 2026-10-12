@@ -1,0 +1,452 @@
+[
+  {
+    "check": "Filas = Tabla 1 de Gao et al. (datos reales, no sint\u00e9ticos)",
+    "status": "OK",
+    "detail": "{'big': 12530806, 'small': 4676570}"
+  },
+  {
+    "check": "raw_dir no apunta a datos sint\u00e9ticos",
+    "status": "OK",
+    "detail": "/Users/sophiaalejandraestebaferia/Documents/2026A/ICC/greenfair_kuairec/data/kuairec"
+  },
+  {
+    "check": "Sin pares usuario-video repetidos entre train y test",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "Popularidad supera a aleatorio",
+    "status": "OK",
+    "detail": "{'ndcg_popularity': 0.5565, 'ndcg_random': 0.0479}"
+  },
+  {
+    "check": "mf_seed0",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed1",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed2",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed10",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed11",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed12",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed13",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed14",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed15",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed16",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed17",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed18",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "mf_seed19",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "lightgcn_seed0",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed1",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed2",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed10",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed11",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed12",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed13",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed14",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed15",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed16",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed17",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed18",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "lightgcn_seed19",
+    "status": "OK",
+    "detail": "device=cpu"
+  },
+  {
+    "check": "Hay 26 corridas",
+    "status": "OK",
+    "detail": "26"
+  },
+  {
+    "check": "Todas las curvas son distintas entre s\u00ed (no hay archivos copiados)",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "mf: mismo dispositivo en todas las semillas",
+    "status": "OK",
+    "detail": "{'mps'}"
+  },
+  {
+    "check": "lightgcn: mismo dispositivo en todas las semillas",
+    "status": "OK",
+    "detail": "{'cpu'}"
+  },
+  {
+    "check": "Cada log tiene exactamente una fila de CodeCarbon que coincide en energ\u00eda",
+    "status": "OK",
+    "detail": "26 coincidencias"
+  },
+  {
+    "check": "Todas las corridas que quedaron usan el mismo Python",
+    "status": "OK",
+    "detail": "['3.10.20']"
+  },
+  {
+    "check": "Filas de CodeCarbon descartadas (documentar en el paper)",
+    "status": "OK",
+    "detail": "['mf_s10 (Python 3.13.13, 175 s)', 'mf_s11 (Python 3.13.13, 169 s)']"
+  },
+  {
+    "check": "Patience se reproduce desde los logs",
+    "status": "OK",
+    "detail": "0 discrepancias"
+  },
+  {
+    "check": "Cada fila de 04_stops.csv sale del log en su \u00e9poca usada",
+    "status": "OK",
+    "detail": "0 de 260 filas no coinciden"
+  },
+  {
+    "check": "mf: calibraci\u00f3n recalculada SOLO con semillas [0, 1, 2]",
+    "status": "OK",
+    "detail": "patience=49.67 vs guardado=49.67"
+  },
+  {
+    "check": "lightgcn: calibraci\u00f3n recalculada SOLO con semillas [0, 1, 2]",
+    "status": "OK",
+    "detail": "patience=33.00 vs guardado=33.00"
+  },
+  {
+    "check": "Reglas de parada y calibraci\u00f3n no leen m\u00e9tricas test_*",
+    "status": "OK",
+    "detail": "solo usan val_*"
+  },
+  {
+    "check": "La calibraci\u00f3n usa solo CALIB",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "PREREGISTRO.md commiteado ANTES de la primera corrida",
+    "status": "OK",
+    "detail": "be9f7ff el 2026-09-28 19:13:51 \u00b7 primera corrida 2026-09-29 17:18:07.511473334"
+  },
+  {
+    "check": "PREREGISTRO.md: el texto es el registrado en be9f7ff (solo cambia la l\u00ednea Fecha/Commit)",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "PREREGISTRO.md tiene fecha y commit rellenados",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "config.yaml: par\u00e1metros del Estudio 1 sin cambios despu\u00e9s del preregistro",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "Cambios de c\u00f3digo despu\u00e9s del preregistro (revisar y documentar)",
+    "status": "AVISO",
+    "detail": "8a4b832 2026-10-12T11:51:29 Cierre de los Estudios 1 y 2: auditor\u00eda del Estudio 2, desviaciones declaradas y limpieza\n99037d7 2026-10-12T11:51:29 Cierre de resultados: script de GES por escala de energ\u00eda, cobertura y segundos en la tabla, figura R8\n398d5e5 2026-10-06T14:27:22 Estudio 2: resultados de evaluaci\u00f3n (FAER v2 no supera a FAER v1 ni a Budget+R)\nf21b36f 2026-10-05T23:31:00 Estudio 2: c\u00f3digo FAER v2\n879d00f 2026-10-04T15:47:43 Entrenamiento completo: 26 corridas (MF+LightGCN, semillas 0-2 y 10-19)\nb3f87e5 2026-09-29T22:50:38 Figuras del art\u00edculo (fases 1-3 y preliminares de calibraci\u00f3n)"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed0",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed1",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed2",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed3",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed4",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed5",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed6",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed7",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed8",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed9",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed20",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed21",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed22",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed23",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed24",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed25",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed26",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed27",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed28",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 mf_seed29",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E2 \u00b7 Hay 20 corridas",
+    "status": "OK",
+    "detail": "20"
+  },
+  {
+    "check": "E2 \u00b7 Todas las curvas son distintas entre s\u00ed (no hay archivos copiados)",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E2 \u00b7 mf: mismo dispositivo en todas las semillas",
+    "status": "OK",
+    "detail": "{'mps'}"
+  },
+  {
+    "check": "E2 \u00b7 \u03b1 = 0 da las mismas m\u00e9tricas que sin corregir",
+    "status": "OK",
+    "detail": "diferencia m\u00e1xima 4.51e-05 (empates en el top-K)"
+  },
+  {
+    "check": "E2 \u00b7 Las semillas repetidas reproducen las curvas del Estudio 1",
+    "status": "OK",
+    "detail": "3 corridas (mf_s0, mf_s1, mf_s2), diferencia m\u00e1xima 7.09e-05"
+  },
+  {
+    "check": "E2 \u00b7 Cada log tiene exactamente una fila de CodeCarbon que coincide en energ\u00eda",
+    "status": "OK",
+    "detail": "20 coincidencias"
+  },
+  {
+    "check": "E2 \u00b7 Todas las corridas que quedaron usan el mismo Python",
+    "status": "OK",
+    "detail": "['3.10.20']"
+  },
+  {
+    "check": "E2 \u00b7 Filas de CodeCarbon descartadas (documentar en el paper)",
+    "status": "OK",
+    "detail": "['mf_s0 (Python 3.10.20, 13 s)']"
+  },
+  {
+    "check": "E2 \u00b7 Patience se reproduce desde los logs",
+    "status": "OK",
+    "detail": "0 discrepancias"
+  },
+  {
+    "check": "E2 \u00b7 Cada fila de 12_stops.csv sale del log en su \u00e9poca usada y con su \u03b1",
+    "status": "OK",
+    "detail": "0 de 180 filas no coinciden"
+  },
+  {
+    "check": "E2 \u00b7 mf: presupuesto y \u03b1* recalculados SOLO con semillas 0\u20139",
+    "status": "OK",
+    "detail": "presupuesto 27.7 \u00b7 \u03b1* = 0.5 vs guardado 27.7 \u00b7 0.5"
+  },
+  {
+    "check": "E2 \u00b7 mf: cada \u03c4 gasta en calibraci\u00f3n las \u00e9pocas que dice 12_calibration.json",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E2 \u00b7 H5 y H6 de 13_tests.json salen de 12_stops.csv con las semillas 20\u201329",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E2 \u00b7 Reglas, \u03b1* y \u03c4 no leen m\u00e9tricas test_* ni semillas de evaluaci\u00f3n",
+    "status": "OK",
+    "detail": "solo usan val_* de las semillas de calibraci\u00f3n"
+  },
+  {
+    "check": "PREREGISTRO_ANEXO_FAERv2.md commiteado ANTES de las semillas 20\u201329",
+    "status": "OK",
+    "detail": "9524731 el 2026-10-05 23:28:33 \u00b7 primera corrida 2026-10-06 07:44:48.424806334"
+  },
+  {
+    "check": "PREREGISTRO_ANEXO_FAERv2.md: el texto es el registrado en 9524731 (solo cambia la l\u00ednea Fecha/Commit)",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "PREREGISTRO_ANEXO_FAERv2.md tiene fecha y commit rellenados",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E2 \u00b7 Las semillas de calibraci\u00f3n terminaron antes de empezar las de evaluaci\u00f3n",
+    "status": "OK",
+    "detail": "2026-10-06 00:33:50 < 2026-10-06 07:44:48.424806334"
+  },
+  {
+    "check": "E2 \u00b7 config.yaml: par\u00e1metros del anexo sin cambios desde antes de las semillas de evaluaci\u00f3n",
+    "status": "OK",
+    "detail": "fijados en f21b36f el 2026-10-05 23:31:00"
+  },
+  {
+    "check": "E2 \u00b7 C\u00f3digo de entrenamiento, reglas y pruebas sin cambios desde antes de las semillas de evaluaci\u00f3n",
+    "status": "OK",
+    "detail": "\u00faltimo cambio: 2026-10-05 23:31:00"
+  },
+  {
+    "check": "E2 \u00b7 La calibraci\u00f3n usada es la commiteada antes de las semillas de evaluaci\u00f3n",
+    "status": "DESVIACI\u00d3N",
+    "detail": "el commit 2873b2e (2026-10-05 23:41:36) se hizo con 1 de 10 semillas de calibraci\u00f3n terminadas [0]; (commiteado, usado) = {'mf': {'target_epochs': (37.5, 27.7), 'alpha_star': (0.25, 0.5)}}. La calibraci\u00f3n usada se reproduce desde los logs de calibraci\u00f3n, que terminaron antes de evaluar (ver comprobaciones anteriores)."
+  },
+  {
+    "check": "Repositorio sin cambios sin commitear",
+    "status": "AVISO",
+    "detail": "?? results/08_audit.json"
+  }
+]
