@@ -1,6 +1,6 @@
 # Anexo de preregistro · Estudio 2 · FAER v2
 
-Fecha: ____ · Commit: ____ (debe ser anterior a cualquier corrida con semillas 20–29)
+Fecha: 2026-10-05 · Commit: 9524731 (debe ser anterior a cualquier corrida con semillas 20–29)
 Preregistro original: `be9f7ff` (Estudio 1). Este anexo no modifica nada del Estudio 1.
 
 ## Por qué existe este anexo (transparencia)

@@ -1,6 +1,6 @@
 # Preregistro · GreenFair-KuaiRec
 
-Fecha: ____ · Commit: ____ (debe ser anterior a cualquier corrida con semillas 10–19)
+Fecha: 2026-09-28 · Commit: be9f7ff (debe ser anterior a cualquier corrida con semillas 10–19)
 
 ## Datos
 KuaiRec. Train = big_matrix. Test = small_matrix. Positivo = watch_ratio > 2.

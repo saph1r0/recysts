@@ -1,15 +1,28 @@
 """
 08_audit.py · auditoría de integridad de los resultados (SOLO LECTURA).
 
-No entrena ni modifica nada. Para cada comprobación imprime OK / FALLA / AVISO
-y guarda todo en results/08_audit.json.
+No entrena ni modifica nada. Para cada comprobación imprime su estado y guarda todo en
+results/08_audit.json.
 
+  OK          la comprobación pasa
+  FALLA       los resultados no son confiables hasta arreglarlo
+  DESVIACIÓN  el protocolo registrado no se siguió al pie de la letra: hay que declararlo en el artículo
+  AVISO       algo que revisar o documentar, sin efecto sobre los números
+
+ESTUDIO 1 (PREREGISTRO.md)
   1. Datos       : son los de KuaiRec real y pasaron los controles de la fase 2
   2. Logs        : 26 corridas completas, sin NaN, coherentes con su meta y su .npy
   3. Entorno     : cada log corresponde a UNA fila de CodeCarbon, todas con el mismo Python
   4. Recálculo   : patience, la calibración y 04_stops.csv se reproducen desde los logs
   5. Sin fugas   : las reglas de parada y la calibración no leen métricas de prueba
-  6. Preregistro : commiteado antes de la primera corrida y config.yaml sin cambios después
+  6. Preregistro : commiteado antes de la primera corrida y parámetros sin cambios después
+
+ESTUDIO 2 (PREREGISTRO_ANEXO_FAERv2.md)
+  7. Logs        : 20 corridas de MF en logs_v2/, con las columnas de cada α
+  8. Entorno     : igual que el punto 3
+  9. Recálculo   : presupuesto, α*, 12_stops.csv y H5–H6 se reproducen desde los logs
+ 10. Sin fugas   : las reglas y la calibración de 12_faer_v2_rules.py no leen métricas de prueba
+ 11. Anexo       : commiteado antes de las semillas 20–29; código y calibración fijados antes de ellas
 
 Uso:  python 08_audit.py
 """
@@ -18,11 +31,12 @@ import subprocess
 
 import numpy as np
 import pandas as pd
+import yaml
 
 from common import ROOT, load_config, load_json, save_json
 
 cfg = load_config()
-P, T, S = cfg["paths"], cfg["training"], cfg["stopping"]
+P, T, S, V = cfg["paths"], cfg["training"], cfg["stopping"], cfg["faer_v2"]
 SEEDS = T["calibration_seeds"] + T["evaluation_seeds"]
 E = T["max_epochs"]
 out = []
@@ -31,7 +45,7 @@ out = []
 def check(name, ok, detail="", level="FALLA"):
     status = "OK" if ok else level
     out.append({"check": name, "status": status, "detail": str(detail)})
-    print(f"[{status:5s}] {name}" + (f"  · {detail}" if detail != "" else ""))
+    print(f"[{status:10s}] {name}" + (f"  · {detail}" if detail != "" else ""))
 
 
 def git(*args):
@@ -39,6 +53,152 @@ def git(*args):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+FMT = ["--format=%h %ad", "--date=format-local:%Y-%m-%dT%H:%M:%S"]
+
+
+def commits(path, *rev):
+    """[(hash, fecha)] de los commits que tocan `path`, del más antiguo al más nuevo."""
+    txt = git("log", "--reverse", *FMT, *rev, "--", path) or ""
+    return [(h, pd.Timestamp(w)) for h, w in (line.split() for line in txt.splitlines())]
+
+
+def last_before(path, when):
+    """Último commit que toca `path` antes del instante `when` (None si no hay)."""
+    prev = [c for c in commits(path) if when is None or c[1] < when]
+    return prev[-1] if prev else None
+
+
+def rule_patience(v, p):                       # copia literal de 04_stopping_rules.py
+    best, best_ep = -np.inf, 1
+    for e, x in enumerate(v, start=1):
+        if x > best:
+            best, best_ep = x, e
+        elif e - best_ep >= p:
+            return e, best_ep
+    return len(v), best_ep
+
+
+d = np.load(P["processed_dir"] / "dataset.npz")
+n_test = len(d["test_users"])
+BASE_COLS = ["loss", "val_ndcg", "val_gini", "test_ndcg", "test_gini", "test_aplt", "spectral_ratio"]
+
+
+def check_logs(logs_dir, models, seeds, cols, prefix=""):
+    """Corridas completas, sin NaN y coherentes con su meta.json y su .npy."""
+    logs, metas, fingerprints = {}, {}, {}
+    for m in models:
+        for s in seeds:
+            tag = f"{m}_seed{s}"
+            f_csv, f_meta, f_npy = (logs_dir / f"{tag}{x}" for x in (".csv", "_meta.json", "_test_ndcg.npy"))
+            if not (f_csv.exists() and f_meta.exists() and f_npy.exists()):
+                check(prefix + tag, False, "faltan archivos")
+                continue
+            df, meta, arr = pd.read_csv(f_csv), load_json(f_meta), np.load(f_npy)
+            problems = []
+            if len(df) != E or not (df.epoch.values == np.arange(1, E + 1)).all():
+                problems.append("épocas incompletas")
+            missing = [c for c in cols if c not in df]
+            if missing:
+                problems.append(f"faltan columnas: {missing[:4]}")
+            elif not np.isfinite(df[cols].values).all():
+                problems.append("NaN/Inf en métricas")
+            if not df.cum_train_seconds.is_monotonic_increasing:
+                problems.append("tiempo acumulado no monótono")
+            if (meta["model"], meta["seed"], meta["epochs"]) != (m, s, E):
+                problems.append("meta.json no coincide con el nombre del archivo")
+            if meta["config"] != T:
+                diff = {k: (meta["config"].get(k), T[k]) for k in T if meta["config"].get(k) != T[k]}
+                problems.append(f"config distinta a config.yaml: {diff}")
+            if arr.shape != (E, n_test):
+                problems.append(f".npy con forma {arr.shape}")
+            elif not np.allclose(np.nanmean(arr, axis=1), df.test_ndcg.values, atol=1e-5):
+                problems.append(".npy no coincide con test_ndcg del csv")
+            check(prefix + tag, not problems, "; ".join(problems) or f"device={meta['device']}")
+            logs[(m, s)], metas[(m, s)] = df, meta
+            fingerprints[(m, s)] = tuple(df.val_ndcg.round(6).values[:30])
+    n = len(models) * len(seeds)
+    check(f"{prefix}Hay {n} corridas", len(logs) == n, len(logs))
+    check(f"{prefix}Todas las curvas son distintas entre sí (no hay archivos copiados)",
+          len(set(fingerprints.values())) == len(fingerprints))
+    for m in models:
+        devs = {metas[k]["device"] for k in metas if k[0] == m}
+        check(f"{prefix}{m}: mismo dispositivo en todas las semillas", len(devs) == 1, devs)
+    return logs, metas
+
+
+def check_energy(logs_dir, metas, prefix=""):
+    """Cada log ↔ una fila de CodeCarbon. Devuelve {(modelo, semilla): (inicio, fin)}."""
+    f_em = logs_dir / "emissions.csv"
+    if not f_em.exists():
+        check(f"{prefix}emissions.csv existe", False, "sin CodeCarbon no se puede verificar el entorno",
+              level="AVISO")
+        return {}
+    em = pd.read_csv(f_em)
+    em[["model", "seed"]] = em.project_name.str.extract(r"(\w+)_s(\d+)")
+    em["seed"] = em.seed.astype(int)
+    em["end"] = pd.to_datetime(em.timestamp)
+    em["start"] = em.end - pd.to_timedelta(em.duration, unit="s")
+    matched, missing, when = [], [], {}
+    for (m, s), meta in metas.items():
+        rows = em[(em.model == m) & (em.seed == s)]
+        if meta.get("energy_kwh_total") is None:
+            missing.append(f"{m}_s{s}")
+            continue
+        hit = rows[np.isclose(rows.energy_consumed, meta["energy_kwh_total"], rtol=1e-6)]
+        if len(hit) == 1:
+            matched.append(hit.index[0])
+            when[(m, s)] = (hit.start.iloc[0], hit.end.iloc[0])
+        else:
+            missing.append(f"{m}_s{s}")
+    check(f"{prefix}Cada log tiene exactamente una fila de CodeCarbon que coincide en energía",
+          not missing, missing or f"{len(matched)} coincidencias")
+    used = em.loc[matched]
+    pv = sorted(used.python_version.astype(str).unique())
+    check(f"{prefix}Todas las corridas que quedaron usan el mismo Python", len(pv) == 1, pv)
+    discarded = em.drop(index=matched)
+    check(f"{prefix}Filas de CodeCarbon descartadas (documentar en el paper)", True,
+          [f"{r.project_name} (Python {r.python_version}, {r.duration:.0f} s)" for r in discarded.itertuples()]
+          or "ninguna")
+    return when
+
+
+def no_test_leak(path, decide, block=None):
+    """Las funciones que deciden (y, si se indica, un bloque del módulo) no nombran métricas de prueba."""
+    src = (ROOT / path).read_text()
+    fns = {n.name: ast.get_source_segment(src, n) for n in ast.walk(ast.parse(src))
+           if isinstance(n, ast.FunctionDef)}
+    absent = [f for f in decide if f not in fns]
+    leak = [f for f in decide if f in fns and "test_" in fns[f]]
+    if block:
+        a, b = src.find(block[0]), src.find(block[1])
+        segment = src[a:b] if 0 <= a < b else None
+        if segment is None:
+            absent.append("bloque de calibración")
+        elif any(w in segment for w in ("test_", "tcol(", "EVS")):
+            leak.append("bloque de calibración")
+    return src, leak, absent
+
+
+def prereg(path, first_run, what):
+    """Versión registrada = último commit del archivo antes de la primera corrida que protege."""
+    reg = last_before(path, first_run)
+    if reg is None:
+        check(f"{path} commiteado ANTES de {what}", False,
+              f"primer commit: {(commits(path) or [('—', 'nunca')])[0]} · primera corrida: {first_run}")
+        return None
+    h, when = reg
+    check(f"{path} commiteado ANTES de {what}", True, f"{h} el {when} · primera corrida {first_run}")
+    now, then = (ROOT / path).read_text().splitlines(), (git("show", f"{h}:{path}") or "").splitlines()
+    changed = [a for a, b in zip(now, then) if a != b] if len(now) == len(then) else ["(cambió el número de líneas)"]
+    body = [line for line in changed if not line.startswith("Fecha:")]
+    check(f"{path}: el texto es el registrado en {h} (solo cambia la línea Fecha/Commit)", not body, body[:3] or "")
+    check(f"{path} tiene fecha y commit rellenados", "____" not in "\n".join(now), level="AVISO")
+    return h
+
+
+# ══════════════════════════════════════════════════════════════
+#  ESTUDIO 1
+# ══════════════════════════════════════════════════════════════
 # ── 1. Datos ──────────────────────────────────────────────────
 print("\n── 1. Datos ──")
 rep = load_json(P["results_dir"] / "01_data_report.json")
@@ -53,93 +213,17 @@ check("Popularidad supera a aleatorio",
 
 # ── 2. Logs de entrenamiento ─────────────────────────────────
 print("\n── 2. Logs de entrenamiento ──")
-d = np.load(P["processed_dir"] / "dataset.npz")
-n_test = len(d["test_users"])
-cols = ["loss", "val_ndcg", "val_gini", "test_ndcg", "test_gini", "test_aplt", "spectral_ratio"]
-logs, metas, fingerprints = {}, {}, {}
-for m in T["models"]:
-    for s in SEEDS:
-        tag = f"{m}_seed{s}"
-        f_csv, f_meta, f_npy = (P["logs_dir"] / f"{tag}{x}" for x in (".csv", "_meta.json", "_test_ndcg.npy"))
-        if not (f_csv.exists() and f_meta.exists() and f_npy.exists()):
-            check(tag, False, "faltan archivos")
-            continue
-        df, meta, arr = pd.read_csv(f_csv), load_json(f_meta), np.load(f_npy)
-        problems = []
-        if len(df) != E or not (df.epoch.values == np.arange(1, E + 1)).all():
-            problems.append("épocas incompletas")
-        if not np.isfinite(df[cols].values).all():
-            problems.append("NaN/Inf en métricas")
-        if not df.cum_train_seconds.is_monotonic_increasing:
-            problems.append("tiempo acumulado no monótono")
-        if (meta["model"], meta["seed"], meta["epochs"]) != (m, s, E):
-            problems.append("meta.json no coincide con el nombre del archivo")
-        if meta["config"] != T:
-            diff = {k: (meta["config"].get(k), T[k]) for k in T if meta["config"].get(k) != T[k]}
-            problems.append(f"config distinta a config.yaml: {diff}")
-        if arr.shape != (E, n_test):
-            problems.append(f".npy con forma {arr.shape}")
-        elif not np.allclose(np.nanmean(arr, axis=1), df.test_ndcg.values, atol=1e-5):
-            problems.append(".npy no coincide con test_ndcg del csv")
-        check(tag, not problems, "; ".join(problems) or f"device={meta['device']}")
-        logs[(m, s)], metas[(m, s)] = df, meta
-        fingerprints[(m, s)] = tuple(df.val_ndcg.round(6).values[:30])
-
-check(f"Hay {len(T['models']) * len(SEEDS)} corridas", len(logs) == len(T["models"]) * len(SEEDS), len(logs))
-check("Todas las curvas son distintas entre sí (no hay archivos copiados)",
-      len(set(fingerprints.values())) == len(fingerprints))
-for m in T["models"]:
-    devs = {metas[k]["device"] for k in metas if k[0] == m}
-    check(f"{m}: mismo dispositivo en todas las semillas", len(devs) == 1, devs)
+logs, metas = check_logs(P["logs_dir"], T["models"], SEEDS, BASE_COLS)
 
 # ── 3. Entorno y energía ─────────────────────────────────────
 print("\n── 3. Entorno y energía ──")
-f_em = P["logs_dir"] / "emissions.csv"
-first_run_start = None
-if f_em.exists():
-    em = pd.read_csv(f_em)
-    em[["model", "seed"]] = em.project_name.str.extract(r"(\w+)_s(\d+)")
-    em["seed"] = em.seed.astype(int)
-    em["start"] = pd.to_datetime(em.timestamp) - pd.to_timedelta(em.duration, unit="s")
-    matched, missing = [], []
-    for (m, s), meta in metas.items():
-        rows = em[(em.model == m) & (em.seed == s)]
-        if meta.get("energy_kwh_total") is None:
-            missing.append(f"{m}_s{s}")
-            continue
-        hit = rows[np.isclose(rows.energy_consumed, meta["energy_kwh_total"], rtol=1e-6)]
-        if len(hit) == 1:
-            matched.append(hit.index[0])
-        else:
-            missing.append(f"{m}_s{s}")
-    check("Cada log tiene exactamente una fila de CodeCarbon que coincide en energía",
-          not missing, missing or f"{len(matched)} coincidencias")
-    used = em.loc[matched]
-    pv = sorted(used.python_version.astype(str).unique())
-    check("Todas las corridas que quedaron usan el mismo Python", len(pv) == 1, pv)
-    discarded = em.drop(index=matched)
-    check("Filas de CodeCarbon descartadas (documentar en el paper)", True,
-          [f"{r.project_name} (Python {r.python_version})" for r in discarded.itertuples()] or "ninguna")
-    if len(used):
-        first_run_start = used.start.min()
-        print(f"        primera corrida que quedó en los logs empezó: {first_run_start}")
-else:
-    check("emissions.csv existe", False, "sin CodeCarbon no se puede verificar el entorno", level="AVISO")
+when1 = check_energy(P["logs_dir"], metas)
+first_run_start = min((a for a, _ in when1.values()), default=None)
+if first_run_start is not None:
+    print(f"        primera corrida que quedó en los logs empezó: {first_run_start}")
 
 # ── 4. Recálculo desde los logs ──────────────────────────────
 print("\n── 4. Recálculo desde los logs ──")
-
-
-def rule_patience(v, p):                       # copia literal de 04_stopping_rules.py
-    best, best_ep = -np.inf, 1
-    for e, x in enumerate(v, start=1):
-        if x > best:
-            best, best_ep = x, e
-        elif e - best_ep >= p:
-            return e, best_ep
-    return len(v), best_ep
-
-
 st = pd.read_csv(P["results_dir"] / "04_stops.csv")
 bad = 0
 for r in st[st.rule == "patience"].itertuples():
@@ -169,34 +253,171 @@ for m in cal:
 
 # ── 5. Sin fugas del conjunto de prueba ──────────────────────
 print("\n── 5. Sin fugas del conjunto de prueba ──")
-src = (ROOT / "04_stopping_rules.py").read_text()
-fns = {n.name: ast.get_source_segment(src, n) for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef)}
-decide = ["stop_when_low", "rule_patience", "cost_series", "rule_ges", "norm_consts", "rule_normalized", "calibrate"]
-leak = [f for f in decide if f in fns and "test_" in fns[f]]
-check("Reglas de parada y calibración no leen métricas test_*", not leak, leak or "solo usan val_*")
+src, leak, absent = no_test_leak("04_stopping_rules.py", ["stop_when_low", "rule_patience", "cost_series",
+                                                          "rule_ges", "norm_consts", "rule_normalized", "calibrate"])
+check("Reglas de parada y calibración no leen métricas test_*", not leak and not absent,
+      leak or absent or "solo usan val_*")
 check("La calibración usa solo CALIB", "for s in CALIB" in src)
 
 # ── 6. Preregistro y cambios posteriores ─────────────────────
 print("\n── 6. Preregistro ──")
-pre = (ROOT / "PREREGISTRO.md").read_text()
-check("PREREGISTRO.md tiene fecha y commit rellenados", "____" not in pre, level="AVISO")
-fmt = ["--format=%h %ad", "--date=format-local:%Y-%m-%dT%H:%M:%S"]
-added = git("log", "--diff-filter=A", *fmt, "--", "PREREGISTRO.md")
-if not added:
-    check("PREREGISTRO.md está commiteado", False, "no aparece en git")
-else:
-    h, when = added.splitlines()[-1].split()
-    when = pd.Timestamp(when)
-    check("PREREGISTRO.md está commiteado", True, f"{h} el {when}")
-    if first_run_start is not None:
-        check("Preregistro commiteado ANTES de la primera corrida", when < first_run_start,
-              f"preregistro {when} · primera corrida {first_run_start}")
-    later_cfg = git("log", *fmt, f"{h}..HEAD", "--", "config.yaml")
-    check("config.yaml sin cambios después del preregistro", not later_cfg, later_cfg or "")
-    later_py = git("log", *fmt, "--format=%h %ad %s", f"{h}..HEAD", "--", "*.py")
+h1 = prereg("PREREGISTRO.md", first_run_start, "la primera corrida")
+if h1:
+    # solo los parámetros registrados: el Estudio 2 añadió su propio bloque (se audita en el punto 11)
+    then = yaml.safe_load(git("show", f"{h1}:config.yaml"))
+    now = yaml.safe_load((ROOT / "config.yaml").read_text())
+    for c in (then, now):
+        c.pop("faer_v2", None)
+        c["paths"].pop("logs_v2_dir", None)
+    diff = sorted(k for k in set(then) | set(now) if then.get(k) != now.get(k))
+    check("config.yaml: parámetros del Estudio 1 sin cambios después del preregistro", not diff, diff or "")
+    later_py = git("log", "--format=%h %ad %s", "--date=format-local:%Y-%m-%dT%H:%M:%S", f"{h1}..HEAD", "--", "*.py")
     check("Cambios de código después del preregistro (revisar y documentar)", not later_py,
           later_py or "", level="AVISO")
+
+# ══════════════════════════════════════════════════════════════
+#  ESTUDIO 2 · FAER v2
+# ══════════════════════════════════════════════════════════════
+P2 = "E2 · "
+CAL2, EVS2 = V["calibration_seeds"], V["evaluation_seeds"]
+TAGS = [f"a{int(round(a * 100)):03d}" for a in V["alphas"]]          # como faer_v2.alpha_tag
+V2_COLS = BASE_COLS + [f"{c}_{t}" for t in TAGS for c in ("val_ndcg", "val_gini", "test_ndcg", "test_gini")]
+
+# ── 7. Logs ───────────────────────────────────────────────────
+print("\n── 7. Estudio 2 · logs ──")
+logs2, metas2 = check_logs(P["logs_v2_dir"], V["models"], CAL2 + EVS2, V2_COLS, P2)
+if 0.0 in V["alphas"] and logs2:
+    gap = max(float((df[c] - df[f"{c}_a000"]).abs().max()) for df in logs2.values()
+              for c in ("val_ndcg", "val_gini", "test_ndcg", "test_gini"))
+    check(f"{P2}α = 0 da las mismas métricas que sin corregir", gap < 1e-4, f"diferencia máxima {gap:.2e} (empates en el top-K)",
+          level="AVISO")
+shared = [k for k in logs2 if k in logs]
+if shared:
+    gap = max(float((logs[k][c] - logs2[k][c]).abs().max()) for k in shared for c in BASE_COLS)
+    check(f"{P2}Las semillas repetidas reproducen las curvas del Estudio 1", gap < 1e-4,
+          f"{len(shared)} corridas ({', '.join(f'{m}_s{s}' for m, s in shared)}), diferencia máxima {gap:.2e}",
+          level="AVISO")
+
+# ── 8. Entorno y energía ─────────────────────────────────────
+print("\n── 8. Estudio 2 · entorno y energía ──")
+when2 = check_energy(P["logs_v2_dir"], metas2, P2)
+cal_end = max((when2[k][1] for k in when2 if k[1] in CAL2), default=None)
+first_eval_start = min((when2[k][0] for k in when2 if k[1] in EVS2), default=None)
+
+# ── 9. Recálculo ─────────────────────────────────────────────
+print("\n── 9. Estudio 2 · recálculo desde los logs ──")
+st2 = pd.read_csv(P["results_dir"] / "12_stops.csv")
+cal2 = load_json(P["results_dir"] / "12_calibration.json")
+bad = 0
+for r in st2[st2.rule == "patience"].itertuples():
+    df = logs2.get((r.model, int(r.seed)))
+    if df is not None and rule_patience(df.val_ndcg.values, S["patience"]) != (r.stop_epoch, r.used_epoch):
+        bad += 1
+check(f"{P2}Patience se reproduce desde los logs", bad == 0, f"{bad} discrepancias")
+
+bad = 0
+for r in st2.itertuples():
+    df = logs2.get((r.model, int(r.seed)))
+    if df is None:
+        continue
+    sfx = "" if pd.isna(r.alpha) else f"_a{int(round(r.alpha * 100)):03d}"
+    row = df.iloc[int(r.used_epoch) - 1]
+    if not (np.isclose(row[f"test_gini{sfx}"], r.test_gini) and np.isclose(row[f"test_ndcg{sfx}"], r.test_ndcg)):
+        bad += 1
+check(f"{P2}Cada fila de 12_stops.csv sale del log en su época usada y con su α", bad == 0,
+      f"{bad} de {len(st2)} filas no coinciden")
+
+
+def calibration_from(seed_logs):
+    """Presupuesto y α* como en el anexo (punto 5), recalculados aparte de 12_faer_v2_rules.py."""
+    pat = [rule_patience(df.val_ndcg.values, S["patience"]) for df in seed_logs]
+    target = S["budget_fraction"] * np.mean([p[0] for p in pat])
+    table = {a: (np.mean([df[f"val_ndcg_{t}"].iloc[p[1] - 1] for df, p in zip(seed_logs, pat)]),
+                 np.mean([df[f"val_gini_{t}"].iloc[p[1] - 1] for df, p in zip(seed_logs, pat)]))
+             for a, t in zip(V["alphas"], TAGS)}
+    ok = [a for a in V["alphas"] if table[a][0] >= V["ndcg_keep"] * table[0.0][0]]
+    return float(target), min(ok, key=lambda a: table[a][1])
+
+
+for m in cal2:
+    seed_logs = [logs2[(m, s)] for s in CAL2 if (m, s) in logs2]
+    if len(seed_logs) < len(CAL2):
+        check(f"{P2}{m}: calibración recalculada", False, f"solo hay {len(seed_logs)} de {len(CAL2)} logs")
+        continue
+    target, a_star = calibration_from(seed_logs)
+    same = np.isclose(target, cal2[m]["target_epochs"]) and a_star == cal2[m]["alpha_star"]
+    check(f"{P2}{m}: presupuesto y α* recalculados SOLO con semillas {CAL2[0]}–{CAL2[-1]}", same,
+          f"presupuesto {target:.1f} · α* = {a_star} vs guardado {cal2[m]['target_epochs']:.1f} · "
+          f"{cal2[m]['alpha_star']}")
+    rules = [k for k in cal2[m]["taus"] if not k.endswith("_calib_mean_epochs")]
+    off = {r: (float(st2[(st2.model == m) & (st2.split == "calib") & (st2.rule == r)].stop_epoch.mean()),
+               cal2[m]["taus"][f"{r}_calib_mean_epochs"]) for r in rules}
+    off = {r: v for r, v in off.items() if not np.isclose(*v)}
+    check(f"{P2}{m}: cada τ gasta en calibración las épocas que dice 12_calibration.json", not off, off or "")
+
+tests2 = load_json(P["results_dir"] / "13_tests.json")
+ev2 = st2[st2.split == "eval"]
+bad = []
+for m, res in tests2.items():
+    g = {r: ev2[(ev2.model == m) & (ev2.rule == r)].set_index("seed").test_gini
+         for r in ("faer_v2", "faer_v1", "budget_r")}
+    for name, other in (("H5_gini_v2_vs_v1", "faer_v1"), ("H6_gini_v2_vs_budget_r", "budget_r")):
+        if not np.isclose((g["faer_v2"] - g[other]).mean(), res[name]["mean_diff"]):
+            bad.append(f"{m}:{name}")
+    if sorted(g["faer_v2"].index) != EVS2:
+        bad.append(f"{m}: semillas {sorted(g['faer_v2'].index)}")
+check(f"{P2}H5 y H6 de 13_tests.json salen de 12_stops.csv con las semillas {EVS2[0]}–{EVS2[-1]}", not bad, bad or "")
+
+# ── 10. Sin fugas ────────────────────────────────────────────
+print("\n── 10. Estudio 2 · sin fugas del conjunto de prueba ──")
+_, leak, absent = no_test_leak("12_faer_v2_rules.py",
+                               ["stop_when_low", "rule_patience", "vcols", "norm_consts", "faer_stop", "calibrate"],
+                               block=('for model in V["models"]:', "for split, seeds in"))
+check(f"{P2}Reglas, α* y τ no leen métricas test_* ni semillas de evaluación", not leak and not absent,
+      leak or absent or "solo usan val_* de las semillas de calibración")
+
+# ── 11. Anexo de preregistro ─────────────────────────────────
+print("\n── 11. Estudio 2 · anexo de preregistro ──")
+if first_eval_start is None:
+    check(f"{P2}Se conoce el inicio de las corridas de evaluación", False, "sin emissions.csv no hay fechas")
+else:
+    print(f"        calibración terminó: {cal_end} · primera semilla de evaluación empezó: {first_eval_start}")
+    prereg("PREREGISTRO_ANEXO_FAERv2.md", first_eval_start, f"las semillas {EVS2[0]}–{EVS2[-1]}")
+    check(f"{P2}Las semillas de calibración terminaron antes de empezar las de evaluación",
+          cal_end is not None and cal_end < first_eval_start, f"{cal_end} < {first_eval_start}")
+
+    # parámetros y código fijados antes de las semillas de evaluación
+    reg_cfg = last_before("config.yaml", first_eval_start)
+    then = yaml.safe_load(git("show", f"{reg_cfg[0]}:config.yaml")) if reg_cfg else {}
+    frozen = {k: then.get(k) for k in ("faer_v2", "stopping", "training", "evaluation")}
+    diff = [k for k, v in frozen.items() if v != cfg[k]]
+    check(f"{P2}config.yaml: parámetros del anexo sin cambios desde antes de las semillas de evaluación",
+          reg_cfg is not None and not diff, diff or f"fijados en {reg_cfg[0]} el {reg_cfg[1]}")
+    code = ["03_train_log.py", "faer_v2.py", "12_faer_v2_rules.py", "13_faer_v2_evaluate.py", "common.py", "models.py"]
+    reg_code = [last_before(f, first_eval_start) for f in code]
+    moved = [f for f, c in zip(code, reg_code) if c is None or git("diff", "--stat", c[0], "--", f)]
+    check(f"{P2}Código de entrenamiento, reglas y pruebas sin cambios desde antes de las semillas de evaluación",
+          not moved, moved or f"último cambio: {max(c[1] for c in reg_code)}")
+
+    # ¿la calibración que se usó es la que quedó commiteada antes de evaluar?
+    reg_cal = last_before("results/12_calibration.json", first_eval_start)
+    if reg_cal is None:
+        check(f"{P2}La calibración usada quedó commiteada antes de las semillas de evaluación", False,
+              "12_calibration.json no estaba en git antes de evaluar", level="DESVIACIÓN")
+    else:
+        old = yaml.safe_load(git("show", f"{reg_cal[0]}:results/12_calibration.json"))
+        diff = {m: {k: (old.get(m, {}).get(k), cal2[m][k]) for k in ("target_epochs", "alpha_star")
+                    if old.get(m, {}).get(k) != cal2[m][k]} for m in cal2}
+        diff = {m: v for m, v in diff.items() if v}
+        done = sorted(k[1] for k in when2 if k[1] in CAL2 and when2[k][1] < reg_cal[1])
+        check(f"{P2}La calibración usada es la commiteada antes de las semillas de evaluación", not diff,
+              f"el commit {reg_cal[0]} ({reg_cal[1]}) se hizo con {len(done)} de {len(CAL2)} semillas de "
+              f"calibración terminadas {done}; (commiteado, usado) = {diff}. La calibración usada se reproduce "
+              "desde los logs de calibración, que terminaron antes de evaluar (ver comprobaciones anteriores)."
+              if diff else f"{reg_cal[0]} el {reg_cal[1]}", level="DESVIACIÓN")
+
 dirty = git("status", "--porcelain")
+print("\n── Repositorio ──")
 check("Repositorio sin cambios sin commitear", not dirty, dirty or "", level="AVISO")
 
 save_json(out, P["results_dir"] / "08_audit.json")
