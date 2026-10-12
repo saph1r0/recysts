@@ -1,5 +1,10 @@
 __pycache__/
 *.pyc
+.DS_Store
+.ipynb_checkpoints/
 run.log
-results/logs/
+run_v2.log
 data/processed/
+# curvas por época: se versionan los CSV y meta.json; el NDCG por usuario (.npy) pesa ~50 MB
+results/logs*/*.npy
+results/logs*/powermetrics_log.txt
