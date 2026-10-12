@@ -15,6 +15,7 @@ de equidad con semillas de CALIBRACIÓN y validación (sin mirar la prueba).
   R5_hypotheses       pruebas preregistradas H1–H2 (05_tests.json)           [confirmatorio]
   R6_ges_energy       sensibilidad de GES a la escala de energía             [exploratorio]
   R7_arms             brazos de ciclo de vida A0–A5 (H4)                      [confirmatorio]
+  R8_faer_v2          Estudio 2: FAER v2 frente a FAER v1 y Budget+R (H5–H7)  [confirmatorio]
 
 Uso:  python 09_results_figures.py            # etiquetas en inglés (artículo JOIV)
       python 09_results_figures.py --lang es  # etiquetas en español
@@ -424,5 +425,112 @@ if f_arms.exists():
                  y=1.03, fontsize=11, fontweight="bold")
     fig.tight_layout()
     save(fig, "R7_arms", {"": arms.groupby("arm")[[c for c, _ in cols]].agg(["mean", "std"]).reset_index()})
+
+# ══════════════════════════════════════════════════════════════
+# R8 · Estudio 2: FAER v2 (corrección de popularidad + suavizado) — H5, H6, H7
+# ══════════════════════════════════════════════════════════════
+f_s2, f_c2, f_t2 = (P["results_dir"] / f for f in ("12_stops.csv", "12_calibration.json", "13_tests.json"))
+if f_s2.exists() and f_c2.exists() and f_t2.exists():
+    V2 = cfg["faer_v2"]
+    st2 = pd.read_csv(f_s2)
+    ev2 = st2[st2.split == "eval"]
+    cal2, tests2 = load_json(f_c2), load_json(f_t2)
+    # color = familia de la regla · relleno = con corrección α* · hueco = sin corrección
+    FAM = {"patience": ("patience", False), "patience_r": ("patience", True),
+           "faer_v1": ("faer", False), "faer_v2": ("faer", True),
+           "budget": ("ges", False), "budget_r": ("ges", True), "full": ("full", False)}
+    V2_L = {"full": "Full (200)", "patience": "Patience", "patience_r": "Patience+R", "faer_v1": "FAER v1",
+            "faer_v2": "FAER v2", "budget": L("Budget (fixed epoch)", "Budget (época fija)"), "budget_r": "Budget+R"}
+    for m in [m for m in V2["models"] if m in tests2]:
+        a_star = cal2[m]["alpha_star"]
+        tag = f"a{int(round(a_star * 100)):03d}"
+        lg = [pd.read_csv(f) for s_ in V2["evaluation_seeds"]
+              if (f := P["logs_v2_dir"] / f"{m}_seed{s_}.csv").exists()]
+        if not lg:
+            continue
+        raw = np.stack([d.test_gini.values for d in lg]).mean(0)
+        cor = np.stack([d[f"test_gini_{tag}"].values for d in lg]).mean(0)
+        em = ev2[ev2.model == m]
+        fig, axes = plt.subplots(1, 3, figsize=(12, 3.6), gridspec_kw={"width_ratios": [1.5, 1, 1.1]})
+
+        ax = axes[0]                                    # ── dónde cae cada regla ──
+        ax.plot(ep, raw, color="#9CA3AF", lw=2, ls="--", zorder=1,
+                label=L("trajectory, no correction", "trayectoria sin corrección"))
+        ax.plot(ep, cor, color=MODEL_C[m], lw=2, zorder=1,
+                label=L(f"trajectory, correction α* = {a_star:g}", f"trayectoria con corrección α* = {a_star:g}"))
+        for rule, (fam, filled) in FAM.items():
+            sub = em[em.rule == rule]
+            if sub.empty:
+                continue
+            c_ = RULE_C[fam]
+            ax.scatter(sub.used_epoch, sub.test_gini, marker=RULE_M[fam], s=14, lw=0.8, alpha=0.55, zorder=2,
+                       facecolor=c_ if filled else "white", edgecolor=c_)
+            ax.scatter(sub.used_epoch.mean(), sub.test_gini.mean(), marker=RULE_M[fam], s=70, lw=1.6, zorder=4,
+                       facecolor=c_ if filled else "white", edgecolor=c_, label=V2_L[rule])
+        ax.set_xscale("log")
+        ax.set_xlim(max(1, em.used_epoch.min() / 1.5), E * 1.15)
+        vis = np.concatenate([em.test_gini.values, raw[ep >= ax.get_xlim()[0]], cor[ep >= ax.get_xlim()[0]]])
+        ax.set_ylim(vis.min() - 0.004, vis.max() + 0.004)
+        ax.set_xlabel(L("Epoch used by the rule (log)", "Época usada por la regla (log)"))
+        ax.set_ylabel("Gini@10 (test) ↓")
+        ax.set_title(L("Where each rule lands", "Dónde cae cada regla"), loc="left")
+        ax.legend(fontsize=7, loc="lower left")
+
+        res = tests2[m]
+        ax = axes[1]                                    # ── H5 y H6 ──
+        hyp = [("H5_gini_v2_vs_v1", "H5  FAER v2 − FAER v1"), ("H6_gini_v2_vs_budget_r", "H6  FAER v2 − Budget+R")]
+        for j, (key, lab) in enumerate(hyp):
+            v = res[key]
+            ax.errorbar(v["mean_diff"], -j, xerr=[[v["mean_diff"] - v["ci95"][0]], [v["ci95"][1] - v["mean_diff"]]],
+                        fmt="o", color=RULE_C["faer"], ms=7, capsize=3, lw=1.5,
+                        mfc=RULE_C["faer"] if v["supported"] else "white")
+            ax.text(v["mean_diff"], -j + 0.2, f"p_Holm = {v['p_holm']:.3f}", fontsize=7.5, ha="center", color="#374151")
+        ax.axvline(0, color="#111827", lw=0.8)
+        ax.set_yticks(-np.arange(len(hyp)), [lab for _, lab in hyp], fontsize=8)
+        ax.set_ylim(-len(hyp) + 0.4, 0.6)
+        ax.xaxis.set_major_locator(plt.MaxNLocator(4))
+        ax.set_xlabel(L("Paired Gini@10 difference\n(mean of 10 seeds, 95% bootstrap CI)",
+                        "Diferencia pareada de Gini@10\n(media de 10 semillas, IC 95% bootstrap)"))
+        ax.set_title(L("H5–H6: fairness (filled = supported)", "H5–H6: equidad (relleno = se apoya)"), loc="left")
+        ax.grid(axis="y", visible=False)
+
+        ax = axes[2]                                    # ── H7 ──
+        ni2 = [("H7_ndcg_noninf_vs_v1", "vs FAER v1"), ("H7_ndcg_noninf_vs_budget_r", "vs Budget+R")]
+        for j, (key, lab) in enumerate(ni2):
+            v = res[key]
+            lo_, hi_ = v["ci95"]
+            ax.errorbar(v["rel_diff_mean"] * 100, -j, fmt="o", color=RULE_C["faer"], ms=7, capsize=3, lw=1.5,
+                        mfc=RULE_C["faer"] if v["pass"] else "white",
+                        xerr=[[(v["rel_diff_mean"] - lo_) * 100], [(hi_ - v["rel_diff_mean"]) * 100]])
+            ax.text(v["rel_diff_mean"] * 100, -j + 0.2, L("PASSES" if v["pass"] else "FAILS", "PASA" if v["pass"] else "FALLA"),
+                    fontsize=8, fontweight="bold", ha="center", color="#15803D" if v["pass"] else POP_C)
+        ax.axvline(res[ni2[0][0]]["margin"] * 100, color=POP_C, ls="--", lw=1)
+        ax.axvline(0, color="#111827", lw=0.8)
+        ax.set_yticks(-np.arange(len(ni2)), [lab for _, lab in ni2], fontsize=8)
+        ax.set_ylim(-len(ni2) + 0.4, 0.6)
+        ax.set_xlabel(L("Relative NDCG@10 difference (%)\n(FAER v2 − comparator; dashed = −2% margin)",
+                        "Diferencia relativa de NDCG@10 (%)\n(FAER v2 − comparador; punteado = margen −2%)"))
+        ax.set_title(L("H7: non-inferiority (filled = passes)", "H7: no inferioridad (relleno = pasa)"), loc="left")
+        ax.grid(axis="y", visible=False)
+
+        s0, s1 = V2["evaluation_seeds"][0], V2["evaluation_seeds"][-1]
+        fig.suptitle(L(f"Study 2 · {MODEL[m]}: FAER v2 does not beat FAER v1 or a fixed-epoch correction "
+                       f"(evaluation seeds {s0}–{s1})",
+                       f"Estudio 2 · {MODEL[m]}: FAER v2 no supera a FAER v1 ni a la corrección en época fija "
+                       f"(semillas {s0}–{s1})"), y=1.02, fontsize=11, fontweight="bold")
+        fig.tight_layout()
+        caption(fig, L("Left: small markers = one evaluation seed, large = mean; filled = with popularity correction, "
+                       "hollow = without. Both trajectories are means over the evaluation seeds.",
+                       "Izquierda: marcador pequeño = una semilla de evaluación, grande = media; relleno = con corrección "
+                       "de popularidad, hueco = sin ella. Las dos trayectorias son medias de las semillas de evaluación."))
+        summary = em[em.rule.isin(FAM)].groupby("rule")[["used_epoch", "test_gini", "test_ndcg", "test_coverage"]] \
+            .agg(["mean", "std"])
+        summary.columns = ["_".join(c) for c in summary.columns]
+        traj = pd.DataFrame({"epoch": ep, "test_gini_no_correction": raw, f"test_gini_alpha_{a_star:g}": cor})
+        hrows = pd.DataFrame([{"test": k, **{kk: vv for kk, vv in res[k].items() if kk != "ci95"},
+                               "ci_lo": res[k]["ci95"][0], "ci_hi": res[k]["ci95"][1]}
+                              for k, _ in hyp + ni2])
+        suffix = "" if m == "mf" else f"_{m}"
+        save(fig, f"R8_faer_v2{suffix}", {"": summary.reset_index(), "_trajectories": traj, "_hypotheses": hrows})
 
 print(f"\nListo. Figuras (PNG 300 dpi + PDF) y datos de cada figura (CSV) en {OUT}")

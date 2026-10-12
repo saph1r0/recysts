@@ -32,8 +32,8 @@ stops = pd.read_csv(P["results_dir"] / "04_stops.csv")
 ev = stops[(stops.split == "eval") & stops.rule.isin(MAIN)]
 
 # ── tabla principal ───────────────────────────────────────────
-metrics = ["stop_epoch", "test_ndcg", "test_recall", "test_gini", "test_aplt",
-           "test_arp", "spectral_ratio", "energy_kwh"]
+metrics = ["stop_epoch", "test_ndcg", "test_recall", "test_gini", "test_coverage", "test_aplt",
+           "test_arp", "spectral_ratio", "train_seconds", "energy_kwh"]
 table = ev.groupby(["model", "rule"])[metrics].agg(["mean", "std"])
 table.to_csv(P["results_dir"] / "05_table.csv")
 
