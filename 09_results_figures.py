@@ -16,6 +16,8 @@ de equidad con semillas de CALIBRACIÓN y validación (sin mirar la prueba).
   R6_ges_energy       sensibilidad de GES a la escala de energía             [exploratorio]
   R7_arms             brazos de ciclo de vida A0–A5 (H4)                      [confirmatorio]
   R8_faer_v2          Estudio 2: FAER v2 frente a FAER v1 y Budget+R (H5–H7)  [confirmatorio]
+  R9_frontier         Estudio 3: cada método frente a la frontera energía–equidad
+                      de bpr (H8–H9)                                         [confirmatorio]
 
 Uso:  python 09_results_figures.py            # etiquetas en inglés (artículo JOIV)
       python 09_results_figures.py --lang es  # etiquetas en español
@@ -532,5 +534,86 @@ if f_s2.exists() and f_c2.exists() and f_t2.exists():
                               for k, _ in hyp + ni2])
         suffix = "" if m == "mf" else f"_{m}"
         save(fig, f"R8_faer_v2{suffix}", {"": summary.reset_index(), "_trajectories": traj, "_hypotheses": hrows})
+
+# ══════════════════════════════════════════════════════════════
+# R9 · Estudio 3: la frontera energía–equidad de bpr y dónde cae cada método — H8, H9
+# ══════════════════════════════════════════════════════════════
+f_sel, f_t3 = P["results_dir"] / "14_selection.json", P["results_dir"] / "15_tests.json"
+if f_sel.exists() and f_t3.exists():
+    from study3 import load_log, hp_tag
+    S3 = cfg["study3"]
+    sel3, tests3 = load_json(f_sel), load_json(f_t3)
+    B, B2 = sel3["budget_epochs"], sel3["budget2_epochs"]
+    ARM_L = {"bpr": "BPR", "bpr_nol2": L("BPR, no L2", "BPR sin L2"), "popneg": "PopNeg", "resn": "ReSN", "prism": "PRISM"}
+    # color = método (los mismos tonos del resto de figuras) · forma = método · relleno = B, hueco = B2
+    ARM_C = {"bpr_nol2": "#64748B", "popneg": "#2563EB", "resn": "#F59E0B", "prism": "#7C3AED"}
+    ARM_M = {"bpr_nol2": "D", "popneg": "s", "resn": "^", "prism": "o"}
+    lg3 = {v: [d for s_ in S3["evaluation_seeds"]
+               if (d := load_log(P["logs_v3_dir"], v, sel3["chosen"].get(v), s_)) is not None] for v in S3["arms"]}
+    if all(lg3[v] for v in S3["arms"]):
+        mean3 = {v: pd.concat(lg3[v]).groupby("epoch").mean(numeric_only=True) for v in S3["arms"]}
+        ref = mean3["bpr"]
+        wh = ref.cum_energy_kwh * 1000 if ref.cum_energy_kwh.notna().all() else ref.cum_train_seconds
+        xlab = COST_LABEL if ref.cum_energy_kwh.notna().all() else L("Training time (s)", "Tiempo de entrenamiento (s)")
+        start = int(ref.val_gini.values.argmax())                       # la frontera empieza en el pico del Gini
+        fig, axes = plt.subplots(1, 3, figsize=(12.6, 3.7), gridspec_kw={"width_ratios": [1, 1, 1.05]})
+        pts = []
+        for ax, col, lab in ((axes[0], "test_gini", "Gini@10 (test) ↓"), (axes[1], "test_ndcg", "NDCG@10 (test) ↑")):
+            ax.plot(wh.values[start:], ref[col].values[start:], color="#111827", lw=1.8, zorder=2,
+                    label=L("BPR, one point per epoch", "BPR, un punto por época"))
+            ax.plot(wh.values[:start + 1], ref[col].values[:start + 1], color="#111827", lw=1, ls=":", zorder=2)
+            ax.axvline(wh.iloc[B2 - 1], color="#9CA3AF", lw=1, ls="--", zorder=1)
+            ax.text(wh.iloc[B2 - 1], 0.02, L(" BPR validation peak", " pico de validación de BPR"), rotation=90,
+                    transform=ax.get_xaxis_transform(), fontsize=7, color="#6B7280", va="bottom", ha="right")
+            for v in [a for a in S3["arms"] if a != "bpr"]:
+                for epoch, filled, name in ((B, True, "B"), (B2, False, "B2")):
+                    m3 = mean3[v]
+                    x = (m3.cum_energy_kwh.iloc[epoch - 1] * 1000) if ref.cum_energy_kwh.notna().all() \
+                        else m3.cum_train_seconds.iloc[epoch - 1]
+                    ax.scatter(x, m3[col].iloc[epoch - 1], marker=ARM_M[v], s=62, lw=1.5, zorder=4,
+                               facecolor=ARM_C[v] if filled else "white", edgecolor=ARM_C[v],
+                               label=ARM_L[v] if (ax is axes[0] and filled) else None)
+                    pts.append({"arm": v, "budget": name, "epoch": epoch, "metric": col, "cost": x,
+                                "value": m3[col].iloc[epoch - 1]})
+            ax.set_xscale("log")
+            ax.set_xlabel(xlab + L(" (log)", " (log)"))
+            ax.set_ylabel(lab)
+        axes[0].set_title(L("Fairness vs energy", "Equidad frente a energía"), loc="left")
+        axes[1].set_title(L("Accuracy vs energy", "Precisión frente a energía"), loc="left")
+        axes[0].legend(fontsize=7, loc="lower left")
+
+        ax = axes[2]                                    # ── H9: NDCG frente a la frontera, al mismo Gini ──
+        res = tests3["B"]
+        for j, v in enumerate(S3["candidates"]):
+            h8, h9 = res["H8"][v], res["H9"][v]
+            lo_, hi_ = h9["ci95"]
+            ax.errorbar(h9["rel_diff_mean"] * 100, -j, fmt=ARM_M[v], color=ARM_C[v], ms=7, capsize=3, lw=1.5,
+                        mfc=ARM_C[v] if res["success"][v] else "white",
+                        xerr=[[(h9["rel_diff_mean"] - lo_) * 100], [(hi_ - h9["rel_diff_mean"]) * 100]])
+            ax.text(h9["rel_diff_mean"] * 100, -j + 0.2,
+                    f"H8 {'✓' if h8['supported'] else '✗'}  H9 {'✓' if h9['pass'] else '✗'}"
+                    + L(f"  · {h9['seeds_beyond_frontier']} beyond", f"  · {h9['seeds_beyond_frontier']} fuera"),
+                    fontsize=7.5, ha="center", color="#374151")
+        ax.axvline(-cfg["evaluation"]["ndcg_noninferiority_margin"] * 100, color=POP_C, ls="--", lw=1)
+        ax.axvline(0, color="#111827", lw=0.8)
+        ax.set_yticks(-np.arange(len(S3["candidates"])),
+                      [f"{ARM_L[v]} ({hp_tag(sel3['chosen'][v])})" for v in S3["candidates"]], fontsize=8)
+        ax.set_ylim(-len(S3["candidates"]) + 0.4, 0.6)
+        ax.set_xlabel(L("NDCG@10 vs BPR at the SAME Gini (%)\n(dashed = −2% margin; filled = H8 and H9)",
+                        "NDCG@10 frente a BPR al MISMO Gini (%)\n(punteado = margen −2%; relleno = H8 y H9)"))
+        ax.set_title(L(f"H9: frontier test at B = {B} epochs", f"H9: prueba de frontera en B = {B} épocas"), loc="left")
+        ax.grid(axis="y", visible=False)
+        s0, s1 = S3["evaluation_seeds"][0], S3["evaluation_seeds"][-1]
+        fig.suptitle(L(f"Study 3 · does any training method leave BPR's energy–fairness frontier? (seeds {s0}–{s1})",
+                       f"Estudio 3 · ¿algún método de entrenamiento se sale de la frontera energía–equidad de BPR? "
+                       f"(semillas {s0}–{s1})"), y=1.02, fontsize=11, fontweight="bold")
+        fig.tight_layout()
+        caption(fig, L(f"Black line = BPR trained epoch by epoch (mean of the evaluation seeds; dotted = before its Gini peak). "
+                       f"Filled markers = each method at B = {B} epochs; hollow = at B2 = {B2} epochs.",
+                       f"Línea negra = BPR entrenado época por época (media de las semillas de evaluación; punteada = antes "
+                       f"de su pico de Gini). Marcador relleno = cada método en B = {B} épocas; hueco = en B2 = {B2} épocas."))
+        curve3 = pd.DataFrame({"epoch": ref.index, "cost": wh.values, "test_gini": ref.test_gini.values,
+                               "test_ndcg": ref.test_ndcg.values, "val_ndcg": ref.val_ndcg.values})
+        save(fig, "R9_frontier", {"_bpr_curve": curve3, "_methods": pd.DataFrame(pts)})
 
 print(f"\nListo. Figuras (PNG 300 dpi + PDF) y datos de cada figura (CSV) en {OUT}")

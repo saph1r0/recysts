@@ -263,12 +263,14 @@ check("La calibración usa solo CALIB", "for s in CALIB" in src)
 print("\n── 6. Preregistro ──")
 h1 = prereg("PREREGISTRO.md", first_run_start, "la primera corrida")
 if h1:
-    # solo los parámetros registrados: el Estudio 2 añadió su propio bloque (se audita en el punto 11)
+    # solo los parámetros registrados: los Estudios 2 y 3 añadieron cada uno su propio bloque
     then = yaml.safe_load(git("show", f"{h1}:config.yaml"))
     now = yaml.safe_load((ROOT / "config.yaml").read_text())
     for c in (then, now):
-        c.pop("faer_v2", None)
-        c["paths"].pop("logs_v2_dir", None)
+        for block in ("faer_v2", "study3"):
+            c.pop(block, None)
+        for path in ("logs_v2_dir", "logs_v3_dir"):
+            c["paths"].pop(path, None)
     diff = sorted(k for k in set(then) | set(now) if then.get(k) != now.get(k))
     check("config.yaml: parámetros del Estudio 1 sin cambios después del preregistro", not diff, diff or "")
     later_py = git("log", "--format=%h %ad %s", "--date=format-local:%Y-%m-%dT%H:%M:%S", f"{h1}..HEAD", "--", "*.py")
@@ -393,11 +395,16 @@ else:
     diff = [k for k, v in frozen.items() if v != cfg[k]]
     check(f"{P2}config.yaml: parámetros del anexo sin cambios desde antes de las semillas de evaluación",
           reg_cfg is not None and not diff, diff or f"fijados en {reg_cfg[0]} el {reg_cfg[1]}")
+    # el código no cambió entre el registro y el commit de los resultados del Estudio 2
     code = ["03_train_log.py", "faer_v2.py", "12_faer_v2_rules.py", "13_faer_v2_evaluate.py", "common.py", "models.py"]
     reg_code = [last_before(f, first_eval_start) for f in code]
-    moved = [f for f, c in zip(code, reg_code) if c is None or git("diff", "--stat", c[0], "--", f)]
-    check(f"{P2}Código de entrenamiento, reglas y pruebas sin cambios desde antes de las semillas de evaluación",
+    closed = commits("results/13_tests.json")[0][0]             # commit que guardó los resultados
+    moved = [f for f, c in zip(code, reg_code) if c is None or git("diff", "--stat", c[0], closed, "--", f)]
+    check(f"{P2}Código de entrenamiento, reglas y pruebas sin cambios entre el registro y los resultados ({closed})",
           not moved, moved or f"último cambio: {max(c[1] for c in reg_code)}")
+    later = [f for f in code if git("diff", "--stat", closed, "--", f)]
+    check(f"{P2}Ese código tampoco cambió después (los cambios del Estudio 3 deben dejarlo igual por defecto)",
+          not later, later or "", level="AVISO")
 
     # ¿la calibración que se usó es la que quedó commiteada antes de evaluar?
     reg_cal = last_before("results/12_calibration.json", first_eval_start)
