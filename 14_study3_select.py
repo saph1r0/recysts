@@ -9,7 +9,9 @@ Regla (anexo, sección 6). Solo se leen columnas de VALIDACIÓN y solo las semil
      cuando bpr alcanza el mismo Gini) / ese NDCG de bpr. Es la frontera de bpr en validación.
   2. Elegibles: valores con Gini medio en la época B menor que el de bpr.
   3. Se elige el elegible con mayor r medio, si es positivo. Empates: menor Gini.
-  4. Si ninguno lo es, se elige el de menor Gini medio (entre todos) y se declara.
+  4. Si ningún elegible tiene r medio positivo, se elige el elegible más cercano a la frontera
+     (mayor r medio) y se declara.                                          (enmienda 1 del anexo)
+  5. Si no hay ningún elegible, se elige el de menor Gini medio y se declara. (enmienda 1 del anexo)
 B2 = época del máximo del NDCG de validación medio de bpr.
 
 Si falta alguna corrida de selección o alguna está incompleta, NO se escribe nada: así no se
@@ -63,13 +65,17 @@ for v in S3["candidates"]:
                      "seeds_at_peak": int(sum(f["case"] == "at_peak" for f in fr))})
     for r in rows:
         r["eligible"] = bool(r["val_gini_mean"] < bpr_gini_b)
-    winners = [r for r in rows if r["eligible"] and r["rel_frontier_mean"] > 0]
+    eligible = [r for r in rows if r["eligible"]]
+    winners = [r for r in eligible if r["rel_frontier_mean"] > 0]
     if winners:
         best = max(winners, key=lambda r: (r["rel_frontier_mean"], -r["val_gini_mean"]))
         rule[v] = "frontier"
-    else:
+    elif eligible:                               # ninguno supera la frontera: el más cercano a ella
+        best = max(eligible, key=lambda r: (r["rel_frontier_mean"], -r["val_gini_mean"]))
+        rule[v] = "fallback_closest_to_frontier"
+    else:                                        # ninguno baja el Gini respecto a bpr
         best = min(rows, key=lambda r: r["val_gini_mean"])
-        rule[v] = "fallback_min_gini"            # ningún valor superó la frontera de validación
+        rule[v] = "fallback_min_gini_no_eligible"
     chosen[v] = best["hp"]
     tables[v] = rows
 
@@ -87,6 +93,8 @@ for v in S3["candidates"]:
         print(f"  {hp_tag(r['hp']):>7s}  Gini={r['val_gini_mean']:.4f}  NDCG={r['val_ndcg_mean']:.4f}  "
               f"frontera={r['rel_frontier_mean']:+.2%}  elegible={'sí' if r['eligible'] else 'no'}"
               f"  fuera={r['seeds_beyond_frontier']}{mark}")
-    if rule[v] == "fallback_min_gini":
-        print("  AVISO: ningún valor superó la frontera de validación; se eligió el de menor Gini (se declara).")
+    if rule[v] == "fallback_closest_to_frontier":
+        print("  AVISO: ningún valor superó la frontera de validación; se eligió el elegible más cercano (se declara).")
+    if rule[v] == "fallback_min_gini_no_eligible":
+        print("  AVISO: ningún valor baja el Gini respecto a bpr; se eligió el de menor Gini (se declara).")
 print("\nRevisa y commitea results/14_selection.json ANTES de correr las semillas de evaluación.")
