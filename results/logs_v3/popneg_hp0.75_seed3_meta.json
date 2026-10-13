@@ -1,0 +1,54 @@
+{
+  "model": "mf",
+  "seed": 3,
+  "epochs": 200,
+  "device": "mps",
+  "total_seconds": 187.0025627089999,
+  "train_seconds": 100.72806929898798,
+  "energy_kwh_total": 0.0005838322689771621,
+  "emissions_kg_total": 0.0001555784553724962,
+  "n_trainable_params": 1145856,
+  "config": {
+    "models": [
+      "mf",
+      "lightgcn"
+    ],
+    "calibration_seeds": [
+      0,
+      1,
+      2
+    ],
+    "evaluation_seeds": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "max_epochs": 200,
+    "embed_dim": 64,
+    "lr": 0.001,
+    "lr_by_model": {
+      "mf": 0.001,
+      "lightgcn": 0.005
+    },
+    "weight_decay": 0.0,
+    "l2_reg": 0.0001,
+    "batch_size": 8192,
+    "lightgcn_layers": 3,
+    "k": 10,
+    "track_energy": true,
+    "carbon_intensity_kg_per_kwh": null
+  },
+  "study3": {
+    "variant": "popneg",
+    "hp_name": "beta_pop",
+    "hp": 0.75,
+    "l2_reg": 0.0001
+  }
+}
