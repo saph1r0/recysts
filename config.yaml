@@ -8,6 +8,7 @@ paths:
   processed_dir: data/processed
   logs_dir:      results/logs          # curvas por época (fase 4)
   logs_v2_dir:   results/logs_v2       # Estudio 2 (03_train_log.py --v2)
+  logs_v3_dir:   results/logs_v3       # Estudio 3 (03_train_log.py --study3)
   results_dir:   results
 
 device: mps                            # mps (Mac M4) | cuda | cpu
@@ -85,3 +86,19 @@ faer_v2:
   alphas: [0.0, 0.1, 0.25, 0.5, 1.0]              # α = 0 equivale a no corregir
   smooth_window: 5                                # media móvil causal de FAER v2
   ndcg_keep: 0.98                                 # α*: NDCG de validación ≥ 98% del de α = 0
+
+# ── Estudio 3 · prueba de frontera (PREREGISTRO_ANEXO_ESTUDIO3.md) ──
+# Fijado en el anexo: NO cambiar después del commit del anexo.
+study3:
+  model: mf
+  selection_seeds: [0, 1, 2, 3, 4]                # eligen hiperparámetros, solo con validación
+  evaluation_seeds: [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]   # una sola vez, con confirmación
+  budget_epochs: 28                               # B (principal). B2 se fija en 14_selection.json
+  arms: [bpr, bpr_nol2, popneg, resn, prism]      # bpr = referencia · bpr_nol2 = control de prism
+  candidates: [popneg, resn, prism]               # los métodos que se prueban con H8 y H9
+  no_l2: [bpr_nol2, prism]                        # brazos que entrenan con l2_reg = 0
+  hp_names: {popneg: beta_pop, resn: lambda_resn, prism: alpha_prism}
+  grids:
+    popneg: [0.25, 0.5, 0.75, 1.0]                              # beta_pop
+    resn:   [1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1, 0.5, 1.0, 5.0]     # lambda_resn (Lin et al., apéndice C.2)
+    prism:  [0.25, 0.5, 0.75, 1.0]                              # alpha_prism
