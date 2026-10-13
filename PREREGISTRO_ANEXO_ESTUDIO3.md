@@ -142,8 +142,11 @@ Para cada brazo con grilla y cada valor:
 1. Se calcula r_s en **validación** (Gini y NDCG de validación, época B) para las semillas 0–4, y su media.
 2. Son elegibles los valores cuyo Gini de validación medio en la época B es menor que el de `bpr`.
 3. Se elige el valor elegible con mayor r medio, si es positivo. Empates: menor Gini de validación.
-4. Si ningún valor elegible tiene r medio positivo, se elige el de menor Gini de validación medio en
-   la época B (entre todos los valores) y se declara que ningún valor superó la frontera de validación.
+4. Si ningún valor elegible tiene r medio positivo, se elige el elegible **más cercano a la frontera**
+   (el de mayor r medio, es decir, el que menos NDCG de validación pierde frente a `bpr` al mismo
+   Gini) y se declara que ningún valor superó la frontera de validación. *(Enmienda 1.)*
+5. Si no hay ningún valor elegible (ninguno baja el Gini de validación respecto a `bpr`), se elige el
+   de menor Gini de validación medio en la época B y se declara. *(Enmienda 1.)*
 
 Todas las corridas de selección se entrenan las 200 épocas completas, igual que las de evaluación,
 aunque la selección solo lea la época B. La misma selección sirve para B y para B2. No se usa el criterio "NDCG de validación ≥ 98%" del
@@ -221,7 +224,21 @@ H9, las semillas "fuera de la frontera", el control `bpr_nol2` y cualquier hipó
 cumpla. Si ningún método supera la frontera, ese es el resultado. Cualquier cambio posterior a este
 commit se reporta como desviación del protocolo.
 
-## 12. Fuera de este anexo
+## 12. Enmiendas
+
+**Enmienda 1 (2026-10-13), a la sección 6, antes de cualquier corrida con datos reales.**
+El texto registrado en el commit `2c02476` decía: "Si ningún valor elegible tiene r medio positivo,
+se elige el de menor Gini de validación medio en la época B (entre todos los valores)".
+Al probar el código con logs falsos (datos sintéticos, `tests/make_fake_logs_v3.py`) se vio que esa
+regla de respaldo elige siempre el valor más agresivo de la grilla, que es el más alejado de la
+frontera y el que menos opciones tiene de cumplir H9: el método no tendría una oportunidad justa.
+Se cambia por "el elegible más cercano a la frontera" (punto 4) y se deja el menor Gini solo para el
+caso en que no haya ningún valor elegible (punto 5).
+En el momento de la enmienda no se había ejecutado ninguna corrida de selección ni de evaluación
+(`results/logs_v3/` no existía); solo, después de redactarla, cinco corridas de 5 épocas para medir
+tiempos, en `results/timing/`.
+
+## 13. Fuera de este anexo
 
 `16_ges_code_version.py` es un análisis **exploratorio** sobre los logs del Estudio 1 (compara la regla
 GES del código publicado con la reimplementación usada en el Estudio 1). No forma parte de las
