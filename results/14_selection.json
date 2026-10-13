@@ -1,0 +1,296 @@
+{
+  "selection_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "max_epochs": 200,
+  "budget_epochs": 28,
+  "budget2_epochs": 82,
+  "bpr_at_budget": {
+    "val_gini_mean": 0.9883206273951686,
+    "val_ndcg_mean": 0.01485907768507424
+  },
+  "hp_names": {
+    "popneg": "beta_pop",
+    "resn": "lambda_resn",
+    "prism": "alpha_prism"
+  },
+  "chosen": {
+    "bpr": null,
+    "bpr_nol2": null,
+    "popneg": 1.0,
+    "resn": 0.0001,
+    "prism": 0.25
+  },
+  "rule": {
+    "popneg": "frontier",
+    "resn": "fallback_closest_to_frontier",
+    "prism": "fallback_closest_to_frontier"
+  },
+  "tables": {
+    "popneg": [
+      {
+        "hp": 0.25,
+        "rel_frontier_mean": 0.2046101947178677,
+        "rel_frontier_per_seed": [
+          0.28681093981961,
+          0.21418943484028585,
+          0.3239440298109396,
+          0.1086112790073497,
+          0.0894952901111532
+        ],
+        "val_gini_mean": 0.970893639015119,
+        "val_ndcg_mean": 0.02317357437631864,
+        "bpr_epoch_same_gini_mean": 50.994267441597266,
+        "seeds_beyond_frontier": 0,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 0.5,
+        "rel_frontier_mean": 0.4767761830187019,
+        "rel_frontier_per_seed": [
+          0.30690111535324993,
+          0.5177393560353469,
+          0.6485611145651463,
+          0.28740693877437984,
+          0.6232723903653864
+        ],
+        "val_gini_mean": 0.9398537819096632,
+        "val_ndcg_mean": 0.029082703932093563,
+        "bpr_epoch_same_gini_mean": 87.45643834814223,
+        "seeds_beyond_frontier": 0,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 0.75,
+        "rel_frontier_mean": 0.6721350605440879,
+        "rel_frontier_per_seed": [
+          0.559591102517732,
+          0.7605142400215625,
+          0.8687428125372891,
+          0.5125097541297376,
+          0.6593173935141181
+        ],
+        "val_gini_mean": 0.9064109832913376,
+        "val_ndcg_mean": 0.02978094608405076,
+        "bpr_epoch_same_gini_mean": 130.82346963115302,
+        "seeds_beyond_frontier": 0,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 1.0,
+        "rel_frontier_mean": 0.677948457059209,
+        "rel_frontier_per_seed": [
+          0.5263461100871284,
+          0.9752221602710516,
+          0.865174695142428,
+          0.420992100905627,
+          0.6020072188898101
+        ],
+        "val_gini_mean": 0.8544715772355971,
+        "val_ndcg_mean": 0.026951775180316984,
+        "bpr_epoch_same_gini_mean": 200.0,
+        "seeds_beyond_frontier": 5,
+        "seeds_at_peak": 0,
+        "eligible": true
+      }
+    ],
+    "resn": [
+      {
+        "hp": 0.0001,
+        "rel_frontier_mean": -0.36556938881386847,
+        "rel_frontier_per_seed": [
+          -0.24778561923519438,
+          -0.35751787392146245,
+          -0.35229987814971636,
+          -0.41247354962871646,
+          -0.4577700231342527
+        ],
+        "val_gini_mean": 0.9656150625617752,
+        "val_ndcg_mean": 0.012171961372141219,
+        "bpr_epoch_same_gini_mean": 57.06082171170118,
+        "seeds_beyond_frontier": 0,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 0.001,
+        "rel_frontier_mean": -0.9094438570023653,
+        "rel_frontier_per_seed": [
+          -0.8734872125713878,
+          -0.9124176134076195,
+          -0.9420674168386517,
+          -0.9143858176342672,
+          -0.9048612245599004
+        ],
+        "val_gini_mean": 0.871358075325482,
+        "val_ndcg_mean": 0.0015247040635891398,
+        "bpr_epoch_same_gini_mean": 187.6388907165546,
+        "seeds_beyond_frontier": 3,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 0.01,
+        "rel_frontier_mean": -0.9278616163319449,
+        "rel_frontier_per_seed": [
+          -0.9199300582664686,
+          -0.9319524605264573,
+          -0.931264179748153,
+          -0.9387673447035435,
+          -0.9173940384151024
+        ],
+        "val_gini_mean": 0.8569547311217122,
+        "val_ndcg_mean": 0.0011619485724277,
+        "bpr_epoch_same_gini_mean": 196.9267650871804,
+        "seeds_beyond_frontier": 3,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 0.1,
+        "rel_frontier_mean": -0.9265098102912956,
+        "rel_frontier_per_seed": [
+          -0.9192453166637659,
+          -0.9419106908989224,
+          -0.9331846278089205,
+          -0.9354249591290403,
+          -0.9027834569558288
+        ],
+        "val_gini_mean": 0.8521754797677129,
+        "val_ndcg_mean": 0.0011883687683758401,
+        "bpr_epoch_same_gini_mean": 198.14882545275623,
+        "seeds_beyond_frontier": 4,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 0.5,
+        "rel_frontier_mean": -0.9189813104425587,
+        "rel_frontier_per_seed": [
+          -0.9058410479870461,
+          -0.9369838699552616,
+          -0.897291120552822,
+          -0.9393596285239688,
+          -0.915430885193695
+        ],
+        "val_gini_mean": 0.8505010766410657,
+        "val_ndcg_mean": 0.00130223696955678,
+        "bpr_epoch_same_gini_mean": 200.0,
+        "seeds_beyond_frontier": 5,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 1.0,
+        "rel_frontier_mean": -0.9272152386803825,
+        "rel_frontier_per_seed": [
+          -0.9161789368163867,
+          -0.9313053123125402,
+          -0.9361453143650902,
+          -0.9345786890285213,
+          -0.9178679408793741
+        ],
+        "val_gini_mean": 0.8577173820634736,
+        "val_ndcg_mean": 0.00120304165607386,
+        "bpr_epoch_same_gini_mean": 189.9861376780172,
+        "seeds_beyond_frontier": 4,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 5.0,
+        "rel_frontier_mean": -0.9142640542252647,
+        "rel_frontier_per_seed": [
+          -0.9330382816279899,
+          -0.918295430163814,
+          -0.9075311992803647,
+          -0.91798170645835,
+          -0.8944736535958046
+        ],
+        "val_gini_mean": 0.8434515605513306,
+        "val_ndcg_mean": 0.00137261711891014,
+        "bpr_epoch_same_gini_mean": 200.0,
+        "seeds_beyond_frontier": 5,
+        "seeds_at_peak": 0,
+        "eligible": true
+      }
+    ],
+    "prism": [
+      {
+        "hp": 0.25,
+        "rel_frontier_mean": -0.2513291526496133,
+        "rel_frontier_per_seed": [
+          -0.23985082447454353,
+          -0.25723852596487423,
+          -0.25752840745283884,
+          -0.36033729925925057,
+          -0.14169070609655937
+        ],
+        "val_gini_mean": 0.9839234011782484,
+        "val_ndcg_mean": 0.013303556526094159,
+        "bpr_epoch_same_gini_mean": 34.61542125773805,
+        "seeds_beyond_frontier": 0,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 0.5,
+        "rel_frontier_mean": -0.35454351069597917,
+        "rel_frontier_per_seed": [
+          -0.3460565955843752,
+          -0.3694021061510611,
+          -0.32319763160457343,
+          -0.42620613479210256,
+          -0.30785508534778355
+        ],
+        "val_gini_mean": 0.9807090844976043,
+        "val_ndcg_mean": 0.0124737815605023,
+        "bpr_epoch_same_gini_mean": 38.592533683707515,
+        "seeds_beyond_frontier": 0,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 0.75,
+        "rel_frontier_mean": -0.38422944431421785,
+        "rel_frontier_per_seed": [
+          -0.3866303032594398,
+          -0.3685742748734015,
+          -0.38460066368117557,
+          -0.4274356096555331,
+          -0.353906370101539
+        ],
+        "val_gini_mean": 0.9779648569021567,
+        "val_ndcg_mean": 0.0118234116576451,
+        "bpr_epoch_same_gini_mean": 42.458454620523185,
+        "seeds_beyond_frontier": 0,
+        "seeds_at_peak": 0,
+        "eligible": true
+      },
+      {
+        "hp": 1.0,
+        "rel_frontier_mean": -0.4277198227389086,
+        "rel_frontier_per_seed": [
+          -0.43069239533666914,
+          -0.37441526093569866,
+          -0.4238161183101269,
+          -0.5185189633538353,
+          -0.39115637575821305
+        ],
+        "val_gini_mean": 0.9755081123787479,
+        "val_ndcg_mean": 0.011232360816944979,
+        "bpr_epoch_same_gini_mean": 45.658068834941766,
+        "seeds_beyond_frontier": 0,
+        "seeds_at_peak": 0,
+        "eligible": true
+      }
+    ]
+  }
+}
