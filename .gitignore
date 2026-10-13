@@ -8,3 +8,4 @@ data/processed/
 # curvas por época: se versionan los CSV y meta.json; el NDCG por usuario (.npy) pesa ~50 MB
 results/logs*/*.npy
 results/logs*/powermetrics_log.txt
+results/timing/

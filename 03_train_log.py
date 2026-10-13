@@ -50,6 +50,8 @@ ap.add_argument("--eval-confirmed", action="store_true",
                 help="Estudio 3: permiso explícito para una semilla de EVALUACIÓN (una sola vez)")
 ap.add_argument("--overwrite", action="store_true",
                 help="Estudio 3: reentrena una corrida de SELECCIÓN que ya existe")
+ap.add_argument("--timing", action="store_true",
+                help="Estudio 3: medición de tiempos con pocas épocas; guarda en results/timing/, nunca en logs_v3/")
 args = ap.parse_args()
 V2 = cfg["faer_v2"] if args.v2 else None
 S3 = cfg["study3"] if args.study3 else None
@@ -65,6 +67,10 @@ if S3:
     elif args.hp is not None:
         ap.error(f"{args.variant} no tiene hiperparámetro")
     P["logs_dir"] = P["logs_v3_dir"]          # logs del Estudio 3 separados de los anteriores
+    if args.timing:
+        if args.epochs >= T["max_epochs"] or args.seed not in S3["selection_seeds"]:
+            ap.error("--timing es solo para pocas épocas y semillas de selección")
+        P["logs_dir"] = P["results_dir"] / "timing"
     P["logs_dir"].mkdir(parents=True, exist_ok=True)
 if V2:
     from faer_v2 import make_context, epoch_metrics
@@ -99,7 +105,7 @@ def study3_guard(seed: int, tag: str) -> None:
     if seed not in S3["evaluation_seeds"]:
         if seed not in S3["selection_seeds"]:
             raise SystemExit(f"La semilla {seed} no es de selección ni de evaluación del Estudio 3.")
-        if exists and not args.overwrite:
+        if exists and not (args.overwrite or args.timing):
             raise SystemExit(f"{tag} ya existe; no se reentrena (usa --overwrite si de verdad hace falta).")
         return
     if not args.eval_confirmed:
