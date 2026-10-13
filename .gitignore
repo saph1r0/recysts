@@ -4,6 +4,7 @@ __pycache__/
 .ipynb_checkpoints/
 run.log
 run_v2.log
+run_v3.log
 data/processed/
 # curvas por época: se versionan los CSV y meta.json; el NDCG por usuario (.npy) pesa ~50 MB
 results/logs*/*.npy
