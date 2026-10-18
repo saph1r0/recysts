@@ -102,3 +102,20 @@ study3:
     popneg: [0.25, 0.5, 0.75, 1.0]                              # beta_pop
     resn:   [1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1, 0.5, 1.0, 5.0]     # lambda_resn (Lin et al., apéndice C.2)
     prism:  [0.25, 0.5, 0.75, 1.0]                              # alpha_prism
+
+# ── Estudio 4 · réplica en KuaiRand-Pure (PREREGISTRO_ANEXO_ESTUDIO4.md) ──
+# Fijado en el anexo: NO cambiar después del commit del anexo.
+study4:
+  raw_dir: data/kuairand_pure                     # aquí va KuaiRand-Pure.tar.gz y lo que se extrae
+  processed_dir: data/processed_kuairand
+  logs_dir: results/logs_v4
+  archive: KuaiRand-Pure.tar.gz
+  archive_url: https://zenodo.org/records/10439422/files/KuaiRand-Pure.tar.gz
+  archive_md5: 0820331067a3784d9691136f772b35a7    # publicado en Zenodo (registro 10439422)
+  positive_watch_ratio: 2.0                       # principal: play_time_ms / duration_ms > 2
+  fallback_positive: long_view                    # respaldo si hay < 1 positivo por usuario de prueba
+  min_mean_test_pos_per_user: 1.0
+  max_excluded_test_users: 0.01                   # usuarios de prueba sin historial (igual que KuaiRec)
+  ndcg_min_users: 500                             # piso: con menos, el NDCG de prueba es solo descriptivo
+  pilot_seed: 0                                   # solo --timing, pocas épocas
+  evaluation_seeds: [40, 41, 42, 43, 44, 45, 46, 47, 48, 49]

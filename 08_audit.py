@@ -271,11 +271,11 @@ check("La calibración usa solo CALIB", "for s in CALIB" in src)
 print("\n── 6. Preregistro ──")
 h1 = prereg("PREREGISTRO.md", first_run_start, "la primera corrida")
 if h1:
-    # solo los parámetros registrados: los Estudios 2 y 3 añadieron cada uno su propio bloque
+    # solo los parámetros registrados: los Estudios 2, 3 y 4 añadieron cada uno su propio bloque
     then = yaml.safe_load(git("show", f"{h1}:config.yaml"))
     now = yaml.safe_load((ROOT / "config.yaml").read_text())
     for c in (then, now):
-        for block in ("faer_v2", "study3"):
+        for block in ("faer_v2", "study3", "study4"):
             c.pop(block, None)
         for path in ("logs_v2_dir", "logs_v3_dir"):
             c["paths"].pop(path, None)

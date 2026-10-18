@@ -14,3 +14,9 @@ results/logs*/powermetrics_log.txt
 results/timing/
 # borrador del artículo (no se versiona aquí)
 GREENFAIRKAUAI*.docx
+# Estudio 4: datos crudos de KuaiRand (licencia CC BY-SA / CC BY; se descargan de Zenodo)
+data/kuairand_pure/
+data/kuairand_fake/
+data/processed_kuairand/
+results/timing_v4/
+run_v4.log
