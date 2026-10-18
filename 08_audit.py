@@ -24,6 +24,14 @@ ESTUDIO 2 (PREREGISTRO_ANEXO_FAERv2.md)
  10. Sin fugas   : las reglas y la calibración de 12_faer_v2_rules.py no leen métricas de prueba
  11. Anexo       : commiteado antes de las semillas 20–29; código y calibración fijados antes de ellas
 
+ESTUDIO 3 (PREREGISTRO_ANEXO_ESTUDIO3.md)
+ 12. Logs        : 85 corridas de selección y 50 de evaluación en logs_v3/, completas y coherentes
+ 13. Entorno     : una fila de CodeCarbon por corrida, sin solapamientos, mismo Python; corridas
+                   interrumpidas por reposo y su re-medición de energía
+ 14. Recálculo   : B2, la selección y H8 se reproducen desde los logs; bpr reproduce el Estudio 1
+ 15. Sin fugas   : la selección (14_study3_select.py, study3.py) no lee métricas de prueba
+ 16. Anexo       : anexo y selección commiteados antes de las semillas 30–39; código sin cambios
+
 Uso:  python 08_audit.py
 """
 import ast
@@ -422,6 +430,153 @@ else:
               f"calibración terminadas {done}; (commiteado, usado) = {diff}. La calibración usada se reproduce "
               "desde los logs de calibración, que terminaron antes de evaluar (ver comprobaciones anteriores)."
               if diff else f"{reg_cal[0]} el {reg_cal[1]}", level="DESVIACIÓN")
+
+# ══════════════════════════════════════════════════════════════
+#  ESTUDIO 3 · PRUEBA DE FRONTERA
+# ══════════════════════════════════════════════════════════════
+from study3 import selection_runs, evaluation_runs, run_tag, hp_tag, grid, frontier_row
+
+P3 = "E3 · "
+S3 = cfg["study3"]
+LOGS3, RERUN3 = P["logs_v3_dir"], P["results_dir"] / "logs_v3_energy_rerun"
+sel_now = load_json(P["results_dir"] / "14_selection.json")
+RUNS3 = {"select": selection_runs(S3), "eval": evaluation_runs(S3, sel_now)}
+
+
+def tag3(k):
+    """(variante, hp ya formateado, semilla) → nombre de la corrida."""
+    return f"{k[0]}_hp{k[1]}_seed{k[2]}"
+
+
+# ── 12. Logs ──────────────────────────────────────────────────
+print("\n── 12. Estudio 3 · logs ──")
+logs3, metas3, bad = {}, {}, []
+for block, runs in RUNS3.items():
+    for v, hp, sd in runs:
+        tag = run_tag(v, hp, sd)
+        f_csv, f_meta, f_npy = (LOGS3 / f"{tag}{x}" for x in (".csv", "_meta.json", "_test_ndcg.npy"))
+        if not (f_csv.exists() and f_meta.exists()):
+            bad.append(f"{tag}: faltan archivos")
+            continue
+        df, meta = pd.read_csv(f_csv), load_json(f_meta)
+        probs = []
+        if len(df) != E or not np.isfinite(df[BASE_COLS].values).all():
+            probs.append("épocas incompletas o NaN")
+        st3 = meta.get("study3", {})
+        if (st3.get("variant"), hp_tag(st3.get("hp"))) != (v, hp_tag(hp)) or meta["seed"] != sd:
+            probs.append("meta.json no coincide con el nombre")
+        if meta["config"] != T:
+            probs.append("config de entrenamiento distinta a config.yaml")
+        if st3.get("l2_reg") != (0.0 if v in S3["no_l2"] else T["l2_reg"]):
+            probs.append(f"l2_reg = {st3.get('l2_reg')}")
+        if f_npy.exists() and not np.allclose(np.nanmean(np.load(f_npy), axis=1), df.test_ndcg.values, atol=1e-5):
+            probs.append(".npy no coincide con test_ndcg")
+        if probs:
+            bad.append(f"{tag}: {'; '.join(probs)}")
+        logs3[(v, hp_tag(hp), sd)], metas3[(v, hp_tag(hp), sd)] = df, meta
+n3 = {b: len(r) for b, r in RUNS3.items()}
+check(f"{P3}{n3['select']} corridas de selección y {n3['eval']} de evaluación, completas y coherentes con su meta",
+      not bad and len(logs3) == sum(n3.values()), bad[:5] or f"{len(logs3)} corridas")
+
+# ── 13. Entorno y energía ────────────────────────────────────
+print("\n── 13. Estudio 3 · entorno y energía ──")
+em3 = pd.read_csv(LOGS3 / "emissions.csv")
+em3["end"] = pd.to_datetime(em3.timestamp)
+em3["start"] = em3.end - pd.to_timedelta(em3.duration, unit="s")
+missing, rowof = [], {}
+for k, meta in metas3.items():
+    hit = em3[(em3.project_name == tag3(k).replace("_seed", "_s")) &
+              np.isclose(em3.energy_consumed, meta["energy_kwh_total"] or -1, rtol=1e-6)]
+    if len(hit) == 1:
+        rowof[k] = hit.index[0]
+    else:
+        missing.append(tag3(k))
+check(f"{P3}Cada corrida tiene exactamente una fila de CodeCarbon que coincide en energía", not missing,
+      missing[:5] or f"{len(rowof)} coincidencias")
+used3 = em3.loc[list(rowof.values())].sort_values("start")
+overl = int((used3.start.values[1:] < used3.end.values[:-1]).sum())
+check(f"{P3}Las corridas no se solapan (un solo entrenamiento a la vez)", overl == 0, f"{overl} solapamientos")
+pv3 = sorted(used3.python_version.astype(str).unique())
+check(f"{P3}Todas las corridas usan el mismo Python", len(pv3) == 1, pv3)
+ev_keys = [(v, hp_tag(hp), sd) for v, hp, sd in RUNS3["eval"]]
+dur = em3.loc[[rowof[k] for k in ev_keys if k in rowof]].set_index(pd.Index([k for k in ev_keys if k in rowof]))
+slow = [tag3(k) for k, r in dur.iterrows() if r.duration > 1.5 * dur.duration.median()]
+rerun = [t for t in slow if (RERUN3 / f"{t}.csv").exists()]
+check(f"{P3}Corridas de evaluación con duración anómala (reposo del equipo)", not slow,
+      f"{slow}: métricas oficiales sin cambios; energía re-medida en {RERUN3.name}/ para {rerun}" if slow else "",
+      level="DESVIACIÓN")
+gaps = {}
+for t in rerun:
+    a3, b3 = pd.read_csv(LOGS3 / f"{t}.csv"), pd.read_csv(RERUN3 / f"{t}.csv")
+    gaps[t] = float(np.abs(a3[BASE_COLS].values - b3[BASE_COLS].values).max())
+if gaps:
+    check(f"{P3}La re-medición de energía reproduce las métricas originales", all(g < 1e-4 for g in gaps.values()),
+          {t: f"{g:.1e}" for t, g in gaps.items()} | ({"nota": "ReSN no es determinista en la GPU: dos corridas "
+                                                        "de la misma semilla divergen desde la época 2"}
+                                                       if any(g >= 1e-4 for g in gaps.values()) else {}),
+          level="AVISO")
+
+# ── 14. Recálculo ────────────────────────────────────────────
+print("\n── 14. Estudio 3 · recálculo desde los logs ──")
+B3 = S3["budget_epochs"]
+SS = S3["selection_seeds"]
+bpr3 = {sd: logs3[("bpr", "none", sd)] for sd in SS}
+b2 = int(np.argmax(np.mean([bpr3[sd].val_ndcg.values for sd in SS], axis=0))) + 1
+check(f"{P3}B2 se reproduce desde los logs de selección", b2 == sel_now["budget2_epochs"], f"{b2} vs {sel_now['budget2_epochs']}")
+g_bpr = np.mean([bpr3[sd].val_gini.iloc[B3 - 1] for sd in SS])
+chosen3 = {}
+for v in S3["candidates"]:
+    rows3 = []
+    for hp in grid(S3, v):
+        fr3 = [frontier_row(logs3[(v, hp_tag(hp), sd)], bpr3[sd], B3, "val") for sd in SS]
+        rows3.append((hp, np.mean([f["rel"] for f in fr3]), np.mean([f["gini"] for f in fr3])))
+    elig = [r for r in rows3 if r[2] < g_bpr]
+    win = [r for r in elig if r[1] > 0]
+    pick = max(win or elig, key=lambda r: (r[1], -r[2])) if elig else min(rows3, key=lambda r: r[2])
+    chosen3[v] = pick[0]
+same = all(hp_tag(chosen3[v]) == hp_tag(sel_now["chosen"][v]) for v in chosen3)
+check(f"{P3}La selección se reproduce desde los logs (solo validación, semillas {SS[0]}–{SS[-1]})", same,
+      {v: (hp_tag(chosen3[v]), hp_tag(sel_now["chosen"][v])) for v in chosen3})
+t3 = load_json(P["results_dir"] / "15_tests.json")
+bad = []
+for v in S3["candidates"]:
+    d3 = np.mean([logs3[(v, hp_tag(sel_now["chosen"][v]), sd)].test_gini.iloc[B3 - 1]
+                  - logs3[("bpr", "none", sd)].test_gini.iloc[B3 - 1] for sd in S3["evaluation_seeds"]])
+    if not np.isclose(d3, t3["B"]["H8"][v]["mean_diff"]):
+        bad.append(v)
+check(f"{P3}H8 de 15_tests.json sale de los logs de evaluación", not bad, bad or "")
+gap = max(float(np.abs(logs[("mf", sd)][BASE_COLS].values - logs3[("bpr", "none", sd)][BASE_COLS].values).max())
+          for sd in SS if ("mf", sd) in logs)
+check(f"{P3}bpr reproduce las curvas del Estudio 1 en las semillas compartidas", gap < 1e-4, f"diferencia máxima {gap:.1e}",
+      level="AVISO")
+
+# ── 15. Sin fugas ────────────────────────────────────────────
+print("\n── 15. Estudio 3 · sin fugas del conjunto de prueba ──")
+leak3 = [f for f in ("14_study3_select.py", "study3.py") if "test_" in (ROOT / f).read_text()]
+check(f"{P3}La selección no nombra ninguna columna test_*", not leak3, leak3 or "14_study3_select.py y study3.py solo usan val_*")
+
+# ── 16. Anexo y selección fijados antes de evaluar ──────────
+print("\n── 16. Estudio 3 · anexo de preregistro ──")
+ev_rows = em3.loc[[rowof[k] for k in ev_keys if k in rowof]]
+sel_rows = em3.loc[[rowof[(v, hp_tag(hp), sd)] for v, hp, sd in RUNS3["select"] if (v, hp_tag(hp), sd) in rowof]]
+first_eval3, first_sel3 = ev_rows.start.min(), sel_rows.start.min()
+print(f"        primera corrida de selección: {first_sel3} · primera de evaluación: {first_eval3}")
+prereg("PREREGISTRO_ANEXO_ESTUDIO3.md", first_sel3, "la primera corrida de selección")
+reg_sel = last_before("results/14_selection.json", first_eval3)
+if reg_sel is None:
+    check(f"{P3}14_selection.json commiteado antes de las semillas 30–39", False, "no estaba en git", level="FALLA")
+else:
+    old3 = yaml.safe_load(git("show", f"{reg_sel[0]}:results/14_selection.json"))
+    keys = ("chosen", "budget_epochs", "budget2_epochs")
+    check(f"{P3}La selección usada es la commiteada antes de las semillas 30–39",
+          all(old3[k] == sel_now[k] for k in keys), f"{reg_sel[0]} el {reg_sel[1]} · primera evaluación {first_eval3}")
+code3 = ["models.py", "study3.py", "14_study3_select.py", "15_study3_evaluate.py", "common.py"]
+moved3 = [f for f in code3 if (c := last_before(f, first_eval3)) is None or git("diff", "--stat", c[0], "--", f)]
+check(f"{P3}Modelos, selección y pruebas sin cambios desde antes de las semillas 30–39", not moved3, moved3 or "")
+later3 = git("log", "--format=%h %ad %s", "--date=format-local:%Y-%m-%dT%H:%M:%S",
+             f"--since={first_eval3.isoformat()}", "--", "03_train_log.py")
+check(f"{P3}Cambios de 03_train_log.py después de empezar la evaluación (solo opciones nuevas; revisar)", not later3,
+      later3 or "", level="AVISO")
 
 dirty = git("status", "--porcelain")
 print("\n── Repositorio ──")

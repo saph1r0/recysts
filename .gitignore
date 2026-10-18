@@ -6,6 +6,7 @@ run.log
 run_v2.log
 run_v3.log
 run_v3_eval.log
+run_v3_energy_rerun.log
 data/processed/
 # curvas por época: se versionan los CSV y meta.json; el NDCG por usuario (.npy) pesa ~50 MB
 results/logs*/*.npy

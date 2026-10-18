@@ -8,6 +8,7 @@ Proyecto nuevo, separado del anterior (`GreenLifePEFT-MRS`). Reutiliza de él so
 |---|---|---|---|
 | 1 · reglas de parada | `PREREGISTRO.md` (commit `be9f7ff`, 2026-09-28) | calibración 0–2, evaluación 10–19 | Parar antes vuelve más injusto al modelo; ninguna regla lo evita |
 | 2 · FAER v2 | `PREREGISTRO_ANEXO_FAERv2.md` (commit `9524731`, 2026-10-05) | calibración 0–9, evaluación 20–29 | FAER v2 no supera a FAER v1 ni a la corrección en época fija |
+| 3 · prueba de frontera | `PREREGISTRO_ANEXO_ESTUDIO3.md` (commit `2c02476`, enmienda 1 en `2806c34`, 2026-10-13) | selección 0–4, evaluación 30–39 | PopNeg, ReSN y PRISM bajan el Gini a 28 épocas, pero ninguno supera la frontera energía–equidad de BPR (H9 falla en los tres; PRISM por poco) |
 
 ## Fases y archivos
 
@@ -31,13 +32,24 @@ Proyecto nuevo, separado del anterior (`GreenLifePEFT-MRS`). Reutiliza de él so
 | Calibración y reglas | `12_faer_v2_rules.py` | logs_v2 | `12_calibration.json`, `12_stops.csv` |
 | Pruebas H5–H7 | `13_faer_v2_evaluate.py` | `12_stops.csv` | `13_tests.json`, `13_table.csv` |
 
+### Estudio 3
+
+| Paso | Archivo | Entra | Sale |
+|---|---|---|---|
+| Entrenar una variante | `03_train_log.py --study3 --variant … --hp … --seed …` (lo lanza `run_study3.sh select|eval`) | `dataset.npz` | `logs_v3/{variante}_hp{valor}_seed{s}.csv` |
+| Selección (semillas 0–4) | `14_study3_select.py` | logs_v3 (solo validación) | `14_selection.json` |
+| H8 y H9 (semillas 30–39) | `15_study3_evaluate.py` | logs_v3, `14_selection.json` | `15_tests.json`, `15_table.csv`, `15_frontier_per_seed.csv` |
+| Tabla para el artículo | `17_study3_paper_table.py` | lo anterior y `logs_v3_energy_rerun/` | `paper/table_study3.csv` / `.md`, `17_energy_sensitivity.csv` |
+
+Apoyo: `study3.py` (nombres de corridas y la frontera de `bpr`), `tests/make_fake_logs_v3.py` (logs falsos para probar 14 y 15).
+
 ### Figuras y auditoría
 
 | Archivo | Qué hace |
 |---|---|
 | `07_figures_phases123.py`, `08_paper_figures.py` | Figuras de datos, ciclo de vida y protocolo (fases 1–3) |
 | `09_results_figures.py` | Figuras de resultados R1–R8 en `results/figures/` (PNG, PDF y el CSV de cada una). R8 es la del Estudio 2 |
-| `08_audit.py` | Auditoría de solo lectura de los dos estudios → `results/08_audit.json` |
+| `08_audit.py` | Auditoría de solo lectura de los tres estudios → `results/08_audit.json` |
 
 Archivos de apoyo: `common.py` (métricas, una sola definición para todo el proyecto), `models.py` (MF, LightGCN, LoRA real), `config.yaml` (todos los parámetros).
 
@@ -80,4 +92,12 @@ En git se versionan las curvas por época (`results/logs*/*.csv`, `*_meta.json`,
 3. **Fecha y commit de los preregistros.** La línea `Fecha: ____ · Commit: ____` de ambos documentos se rellenó al cerrar los estudios, a partir del historial de git. Es la única línea que cambió respecto a la versión registrada (la auditoría lo comprueba).
 4. **Estudio 1 · filas de CodeCarbon descartadas.** Dos corridas de prueba de `mf_s10` y `mf_s11` con Python 3.13 quedaron en `emissions.csv` y no se usan; las corridas reportadas son todas de Python 3.10.
 5. **Estudio 2 · LightGCN no se corrió** (el anexo lo permite si se declara).
-6. **Exploratorios, no preregistrados:** la sensibilidad de GES a la escala de energía (R6) y la parada con meta de equidad (R4).
+6. **Exploratorios, no preregistrados:** la sensibilidad de GES a la escala de energía (R6), la parada con meta de equidad (R4) y la regla GES del código publicado (`16_ges_code_version.py`).
+
+### Estudio 3
+
+7. **Enmienda 1 del anexo (antes de cualquier corrida de selección o evaluación).** La regla de respaldo de la selección pasó de "el de menor Gini" a "el elegible más cercano a la frontera", tras verla elegir siempre el valor más agresivo en la prueba con logs falsos. Está en la sección 12 del anexo (commit `2806c34`).
+8. **Las corridas 49 y 50 de la evaluación se interrumpieron por reposo; sus métricas se mantienen; su energía se volvió a medir en una corrida separada, sin cambiar ningún test.** La Mac pasó a batería a las 19:56 del 2026-10-13 y entró en reposo durante `resn` semilla 39 (corrida 49) y `prism` semilla 39 (corrida 50); `caffeinate -s` solo impide el reposo con corriente. La energía se volvió a medir el 2026-10-17 con corriente, en `results/logs_v3_energy_rerun/` (opción `--energy-rerun`), y solo se usa en lo descriptivo, que se reporta en tres versiones (original, sin la semilla 39, con la re-medición; `17_energy_sensitivity.csv`). La re-medición de PRISM reproduce sus métricas (diferencia máxima 1,9×10⁻⁵); la de ReSN no (siguiente punto). Durante la re-medición había otras aplicaciones abiertas (navegador y Discord, ~50% de una CPU).
+9. **ReSN no es determinista en la GPU.** Dos corridas de la misma semilla divergen desde la época 2 (comprobado también con una semilla de selección, sin reposo: diferencia 0,10 en la época 28). BPR y PRISM sí se reproducen (~10⁻⁹). Los resultados de ReSN son los de las corridas oficiales y su variabilidad entre semillas ya incluye esta fuente de azar.
+10. **Advertencias de la selección.** `popneg` se eligió con β = 1 y las cinco semillas de selección "fuera de la frontera" (su ventaja en validación, +67,8% frente a +67,2% de β = 0,75, se midió contra `bpr` en la época 200). B2 = 82 es inestable: la curva de NDCG de validación de `bpr` es casi plana entre las épocas 45 y 100 y el pico por semilla va de la 37 a la 109.
+11. **Alcance:** solo MF-BPR; las semillas 0–4 ya se habían usado para calibrar en los Estudios 1 y 2 (aquí solo eligen hiperparámetros, con validación); la small matrix ya se había observado.
