@@ -52,6 +52,9 @@ ap.add_argument("--overwrite", action="store_true",
                 help="Estudio 3: reentrena una corrida de SELECCIÓN que ya existe")
 ap.add_argument("--timing", action="store_true",
                 help="Estudio 3: medición de tiempos con pocas épocas; guarda en results/timing/, nunca en logs_v3/")
+ap.add_argument("--energy-rerun", action="store_true",
+                help="Estudio 3: vuelve a medir SOLO la energía de una corrida de evaluación ya hecha; "
+                     "guarda en results/logs_v3_energy_rerun/ y nunca toca logs_v3/")
 args = ap.parse_args()
 V2 = cfg["faer_v2"] if args.v2 else None
 S3 = cfg["study3"] if args.study3 else None
@@ -71,6 +74,11 @@ if S3:
         if args.epochs >= T["max_epochs"] or args.seed not in S3["selection_seeds"]:
             ap.error("--timing es solo para pocas épocas y semillas de selección")
         P["logs_dir"] = P["results_dir"] / "timing"
+    if args.energy_rerun:
+        if args.timing or args.seed not in S3["evaluation_seeds"] or args.epochs != T["max_epochs"]:
+            ap.error("--energy-rerun es solo para semillas de evaluación ya corridas, con todas las épocas")
+        P["logs_dir"] = P["results_dir"] / "logs_v3_energy_rerun"
+        P["logs_dir"].mkdir(parents=True, exist_ok=True)
     P["logs_dir"].mkdir(parents=True, exist_ok=True)
 if V2:
     from faer_v2 import make_context, epoch_metrics
@@ -112,7 +120,9 @@ def study3_guard(seed: int, tag: str) -> None:
         raise SystemExit(f"La semilla {seed} es de EVALUACIÓN: se corre una sola vez y solo con "
                          "confirmación explícita (--eval-confirmed).")
     if exists:
-        raise SystemExit(f"{tag} ya existe: las semillas de evaluación NO se repiten.")
+        raise SystemExit(f"{tag} ya existe en {P['logs_dir'].name}/: las semillas de evaluación NO se repiten.")
+    if args.energy_rerun and not (P["logs_v3_dir"] / f"{tag}.csv").exists():
+        raise SystemExit(f"--energy-rerun solo vuelve a medir corridas de evaluación ya hechas; falta {tag} en logs_v3/.")
     f_sel = P["results_dir"] / "14_selection.json"
     if not f_sel.exists():
         raise SystemExit("Falta results/14_selection.json: primero la selección de hiperparámetros.")
