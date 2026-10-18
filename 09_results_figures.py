@@ -560,7 +560,7 @@ if f_sel.exists() and f_t3.exists():
         pts = []
         for ax, col, lab in ((axes[0], "test_gini", "Gini@10 (test) ↓"), (axes[1], "test_ndcg", "NDCG@10 (test) ↑")):
             ax.plot(wh.values[start:], ref[col].values[start:], color="#111827", lw=1.8, zorder=2,
-                    label=L("BPR, one point per epoch", "BPR, un punto por época"))
+                    label=L("BPR, one point per epoch", "BPR, un punto por época") if ax is axes[0] else None)
             ax.plot(wh.values[:start + 1], ref[col].values[:start + 1], color="#111827", lw=1, ls=":", zorder=2)
             ax.axvline(wh.iloc[B2 - 1], color="#9CA3AF", lw=1, ls="--", zorder=1)
             ax.text(wh.iloc[B2 - 1], 0.02, L(" BPR validation peak", " pico de validación de BPR"), rotation=90,
@@ -580,7 +580,7 @@ if f_sel.exists() and f_t3.exists():
             ax.set_ylabel(lab)
         axes[0].set_title(L("Fairness vs energy", "Equidad frente a energía"), loc="left")
         axes[1].set_title(L("Accuracy vs energy", "Precisión frente a energía"), loc="left")
-        axes[0].legend(fontsize=7, loc="lower left")
+        fig.legend(loc="upper center", ncol=6, bbox_to_anchor=(0.5, 1.0), fontsize=8)
 
         ax = axes[2]                                    # ── H9: NDCG frente a la frontera, al mismo Gini ──
         res = tests3["B"]
@@ -590,10 +590,11 @@ if f_sel.exists() and f_t3.exists():
             ax.errorbar(h9["rel_diff_mean"] * 100, -j, fmt=ARM_M[v], color=ARM_C[v], ms=7, capsize=3, lw=1.5,
                         mfc=ARM_C[v] if res["success"][v] else "white",
                         xerr=[[(h9["rel_diff_mean"] - lo_) * 100], [(hi_ - h9["rel_diff_mean"]) * 100]])
-            ax.text(h9["rel_diff_mean"] * 100, -j + 0.2,
+            ax.text(0.02, -j + 0.28,                     # a la izquierda del panel: no tapa los datos
                     f"H8 {'✓' if h8['supported'] else '✗'}  H9 {'✓' if h9['pass'] else '✗'}"
-                    + L(f"  · {h9['seeds_beyond_frontier']} beyond", f"  · {h9['seeds_beyond_frontier']} fuera"),
-                    fontsize=7.5, ha="center", color="#374151")
+                    + L(f"  · {h9['seeds_beyond_frontier']}/{len(S3['evaluation_seeds'])} beyond frontier",
+                        f"  · {h9['seeds_beyond_frontier']}/{len(S3['evaluation_seeds'])} fuera de la frontera"),
+                    transform=ax.get_yaxis_transform(), fontsize=7.5, ha="left", color="#374151")
         ax.axvline(-cfg["evaluation"]["ndcg_noninferiority_margin"] * 100, color=POP_C, ls="--", lw=1)
         ax.axvline(0, color="#111827", lw=0.8)
         ax.set_yticks(-np.arange(len(S3["candidates"])),
@@ -606,7 +607,7 @@ if f_sel.exists() and f_t3.exists():
         s0, s1 = S3["evaluation_seeds"][0], S3["evaluation_seeds"][-1]
         fig.suptitle(L(f"Study 3 · does any training method leave BPR's energy–fairness frontier? (seeds {s0}–{s1})",
                        f"Estudio 3 · ¿algún método de entrenamiento se sale de la frontera energía–equidad de BPR? "
-                       f"(semillas {s0}–{s1})"), y=1.02, fontsize=11, fontweight="bold")
+                       f"(semillas {s0}–{s1})"), y=1.1, fontsize=11, fontweight="bold")
         fig.tight_layout()
         caption(fig, L(f"Black line = BPR trained epoch by epoch (mean of the evaluation seeds; dotted = before its Gini peak). "
                        f"Filled markers = each method at B = {B} epochs; hollow = at B2 = {B2} epochs.",
