@@ -9,6 +9,7 @@ Proyecto nuevo, separado del anterior (`GreenLifePEFT-MRS`). Reutiliza de él so
 | 1 · reglas de parada | `PREREGISTRO.md` (commit `be9f7ff`, 2026-09-28) | calibración 0–2, evaluación 10–19 | Parar antes vuelve más injusto al modelo; ninguna regla lo evita |
 | 2 · FAER v2 | `PREREGISTRO_ANEXO_FAERv2.md` (commit `9524731`, 2026-10-05) | calibración 0–9, evaluación 20–29 | FAER v2 no supera a FAER v1 ni a la corrección en época fija |
 | 3 · prueba de frontera | `PREREGISTRO_ANEXO_ESTUDIO3.md` (commit `2c02476`, enmienda 1 en `2806c34`, 2026-10-13) | selección 0–4, evaluación 30–39 | PopNeg, ReSN y PRISM bajan el Gini a 28 épocas, pero ninguno supera la frontera energía–equidad de BPR (H9 falla en los tres; PRISM por poco) |
+| 4 · réplica en KuaiRand-Pure | `PREREGISTRO_ANEXO_ESTUDIO4.md` (commit `e279422`, enmienda 1 en `f93c313`, 2026-10-18) | piloto 0 (solo tiempos), evaluación 40–49 | Se replica el hallazgo central: ρ(época, Gini) mediana −1,000 (H10) y Patience con +0,063 de Gini frente a Full (H11). Además, con prueba aleatoria la precisión no cae al entrenar |
 
 ## Fases y archivos
 
@@ -43,13 +44,24 @@ Proyecto nuevo, separado del anterior (`GreenLifePEFT-MRS`). Reutiliza de él so
 
 Apoyo: `study3.py` (nombres de corridas y la frontera de `bpr`), `tests/make_fake_logs_v3.py` (logs falsos para probar 14 y 15).
 
+### Estudio 4
+
+| Paso | Archivo | Entra | Sale |
+|---|---|---|---|
+| Datos | `18_prepare_kuairand.py` | `data/kuairand_pure/KuaiRand-Pure.tar.gz` (md5 verificado) y sus CSV | `data/processed_kuairand/dataset.npz`, `18_data_report.json` |
+| Entrenar una semilla | `19_train_kuairand.py` (lo lanza `run_study4.sh`, que comprueba la corriente) | `dataset.npz` | `logs_v4/mf_seed{s}.csv` |
+| H10 y H11 | `20_study4_evaluate.py` | logs_v4 | `20_tests.json`, `20_table.csv` |
+| Tabla para el artículo | `21_study4_paper_table.py` | lo anterior | `paper/table_study4*.csv`, `paper/table_study4.md` |
+
+Apoyo: `study4.py` (métricas por época: NDCG entre los videos aleatorios, Gini y cobertura sobre todo el catálogo), `tests/make_fake_kuairand.py` (KuaiRand falso para probar). KuaiRand-Pure se descarga de Zenodo (registro 10439422) y no se versiona; licencia CC BY-SA 4.0 según su `LICENSE` y la web, CC BY 4.0 según Zenodo.
+
 ### Figuras y auditoría
 
 | Archivo | Qué hace |
 |---|---|
 | `07_figures_phases123.py`, `08_paper_figures.py` | Figuras de datos, ciclo de vida y protocolo (fases 1–3) |
 | `09_results_figures.py` | Figuras de resultados R1–R8 en `results/figures/` (PNG, PDF y el CSV de cada una). R8 es la del Estudio 2 |
-| `08_audit.py` | Auditoría de solo lectura de los tres estudios → `results/08_audit.json` |
+| `08_audit.py` | Auditoría de solo lectura de los cuatro estudios → `results/08_audit.json` |
 
 Archivos de apoyo: `common.py` (métricas, una sola definición para todo el proyecto), `models.py` (MF, LightGCN, LoRA real), `config.yaml` (todos los parámetros).
 
@@ -101,3 +113,11 @@ En git se versionan las curvas por época (`results/logs*/*.csv`, `*_meta.json`,
 9. **ReSN no es determinista en la GPU.** Dos corridas de la misma semilla divergen desde la época 2 (comprobado también con una semilla de selección, sin reposo: diferencia 0,10 en la época 28). BPR y PRISM sí se reproducen (~10⁻⁹). Los resultados de ReSN son los de las corridas oficiales y su variabilidad entre semillas ya incluye esta fuente de azar.
 10. **Advertencias de la selección.** `popneg` se eligió con β = 1 y las cinco semillas de selección "fuera de la frontera" (su ventaja en validación, +67,8% frente a +67,2% de β = 0,75, se midió contra `bpr` en la época 200). B2 = 82 es inestable: la curva de NDCG de validación de `bpr` es casi plana entre las épocas 45 y 100 y el pico por semilla va de la 37 a la 109.
 11. **Alcance:** solo MF-BPR; las semillas 0–4 ya se habían usado para calibrar en los Estudios 1 y 2 (aquí solo eligen hiperparámetros, con validación); la small matrix ya se había observado.
+
+### Estudio 4
+
+12. **El positivo efectivo es `long_view`, no ratio > 2 como en KuaiRec.** Lo decidió la regla de respaldo registrada: con ratio > 2 quedaban 0,21 positivos por usuario de prueba (mínimo 1). La réplica estudia el mismo fenómeno con un positivo distinto.
+13. **Enmienda 1 del anexo (exclusiones), decidida tras ver solo conteos de datos y antes de entrenar.** El tope del 1% pasó a aplicarse a los usuarios de prueba sin ninguna interacción de entrenamiento (226 de 27.285, 0,83%: pasa). Los 1.120 usuarios de prueba sin positivos de entrenamiento se excluyeron de todas las métricas de prueba, sin tope.
+14. **Catálogo de 7.344 videos, no 7.551.** Los archivos tienen 7.583 videos; 239 solo aparecen en filas con `duration_ms ≤ 0`, que el anexo manda descartar (28.874 filas normales y 36.920 aleatorias).
+15. **Misma plataforma que KuaiRec** (Kuaishou, mismo grupo de autores): la réplica cubre otros usuarios, otro periodo y otra forma de prueba, pero no otro dominio. Yahoo! R3 queda como trabajo futuro.
+16. **La semilla piloto (0) solo se usó con `--timing`** (5 épocas, sin guardar ni mostrar métricas de prueba).
