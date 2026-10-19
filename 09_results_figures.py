@@ -18,6 +18,8 @@ de equidad con semillas de CALIBRACIÓN y validación (sin mirar la prueba).
   R8_faer_v2          Estudio 2: FAER v2 frente a FAER v1 y Budget+R (H5–H7)  [confirmatorio]
   R9_frontier         Estudio 3: cada método frente a la frontera energía–equidad
                       de bpr (H8–H9)                                         [confirmatorio]
+  R10_kuairand        Estudio 4: réplica en KuaiRand-Pure (H10–H11) y forma del NDCG de
+                      prueba en KuaiRec frente a KuaiRand                     [confirmatorio]
 
 Uso:  python 09_results_figures.py            # etiquetas en inglés (artículo JOIV)
       python 09_results_figures.py --lang es  # etiquetas en español
@@ -33,7 +35,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from common import load_config, load_json
+from common import ROOT, load_config, load_json
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--lang", choices=["en", "es"], default="en")
@@ -616,5 +618,83 @@ if f_sel.exists() and f_t3.exists():
         curve3 = pd.DataFrame({"epoch": ref.index, "cost": wh.values, "test_gini": ref.test_gini.values,
                                "test_ndcg": ref.test_ndcg.values, "val_ndcg": ref.val_ndcg.values})
         save(fig, "R9_frontier", {"_bpr_curve": curve3, "_methods": pd.DataFrame(pts)})
+
+# ══════════════════════════════════════════════════════════════
+# R10 · Estudio 4: réplica en KuaiRand-Pure — H10, H11
+# ══════════════════════════════════════════════════════════════
+S4 = cfg["study4"]
+f_t4 = P["results_dir"] / "20_tests.json"
+lg4 = [pd.read_csv(f) for s_ in S4["evaluation_seeds"]
+       if (f := ROOT / S4["logs_dir"] / f"mf_seed{s_}.csv").exists()] if f_t4.exists() else []
+if lg4 and len(lg4) == len(S4["evaluation_seeds"]):
+    t4 = load_json(f_t4)
+    KR_C = "#BE185D"                                   # KuaiRand (KuaiRec usa el color de MF-BPR)
+    per4 = pd.DataFrame(t4["descriptive"]["per_seed"])
+    ep4 = np.arange(1, len(lg4[0]) + 1)
+    stk = {c: np.stack([d[c].values for d in lg4]) for c in ("test_gini", "test_ndcg", "spectral_ratio")}
+    pat_ep = per4.patience_used.values
+    vg_peak = float(per4.val_gini_peak_epoch.mean())
+    fig, axes = plt.subplots(2, 2, figsize=(9.6, 6.6))
+    rows10 = []
+    for ax, col, lab in ((axes[0, 0], "test_gini", "Gini@10 (test) ↓"),
+                         (axes[0, 1], "test_ndcg", L("NDCG@10 among random videos (test) ↑",
+                                                     "NDCG@10 entre videos aleatorios (prueba) ↑")),
+                         (axes[1, 0], "spectral_ratio", "σ₁² / Σσₖ²")):
+        Y = stk[col]
+        ax.fill_between(ep4, Y.min(0), Y.max(0), color=KR_C, alpha=0.15, lw=0)
+        ax.plot(ep4, Y.mean(0), color=KR_C, lw=1.6)
+        ax.axvline(vg_peak, color="#9CA3AF", ls="--", lw=1)
+        ax.text(vg_peak, 0.03, L(" validation Gini peak", " pico del Gini de validación"), rotation=90,
+                transform=ax.get_xaxis_transform(), fontsize=7, color="#6B7280", va="bottom", ha="right")
+        pv = np.mean([d[col].iloc[e - 1] for d, e in zip(lg4, pat_ep)])
+        ax.scatter(pat_ep.mean(), pv, marker=RULE_M["patience"], s=52, color=RULE_C["patience"], edgecolor="white",
+                   lw=0.8, zorder=5, label=RULE_L["patience"] if ax is axes[0, 0] else None)
+        ax.scatter(len(ep4), Y[:, -1].mean(), marker=RULE_M["full"], s=52, color=RULE_C["full"], edgecolor="white",
+                   lw=0.8, zorder=5, label=RULE_L["full"] if ax is axes[0, 0] else None)
+        ax.set_xscale("log")
+        ax.set_ylabel(lab)
+        ax.set_xlabel(L("Epoch (log scale)", "Época (escala log)"))
+        rows10 += [{"metric": col, "epoch": e, "mean": m_, "min": lo, "max": hi}
+                   for e, m_, lo, hi in zip(ep4, Y.mean(0), Y.min(0), Y.max(0))]
+    h10, h11 = t4["H10"], t4["H11"]
+    axes[0, 0].set_title(L(f"H10: median ρ(epoch, Gini) = {h10['rho_median']:+.3f}\n"
+                           f"H11: Gini Patience − Full = {h11['mean_diff_patience_minus_full']:+.3f}",
+                           f"H10: ρ(época, Gini) mediana = {h10['rho_median']:+.3f}\n"
+                           f"H11: Gini Patience − Full = {h11['mean_diff_patience_minus_full']:+.3f}"),
+                         loc="left", fontsize=8.5)
+    axes[0, 1].set_title(L("Accuracy on random exposures does not fall", "La precisión con exposiciones aleatorias no cae"),
+                         loc="left", fontsize=8.5)
+    axes[1, 0].set_title(L("Same spectral mechanism as in KuaiRec", "El mismo mecanismo espectral que en KuaiRec"),
+                         loc="left", fontsize=8.5)
+    # ── forma del NDCG de prueba: KuaiRec (small matrix) frente a KuaiRand (aleatorio) ──
+    ax = axes[1, 1]
+    shape = []
+    for name, curves, color in ((L("KuaiRec (small matrix)", "KuaiRec (small matrix)"),
+                                 stack("mf", "test_ndcg") if "mf" in logs and logs["mf"] else None, MODEL_C["mf"]),
+                                (L("KuaiRand (random exposures)", "KuaiRand (exposiciones aleatorias)"), stk["test_ndcg"], KR_C)):
+        if curves is None:
+            continue
+        rel = curves.mean(0) / curves.mean(0).max()
+        ax.plot(np.arange(1, len(rel) + 1), rel, color=color, lw=1.8, label=name)
+        shape += [{"dataset": name, "epoch": e, "ndcg_over_own_max": v} for e, v in enumerate(rel, start=1)]
+    ax.set_xscale("log")
+    ax.set_ylim(0, 1.05)
+    ax.set_xlabel(L("Epoch (log scale)", "Época (escala log)"))
+    ax.set_ylabel(L("Test NDCG@10 / its own maximum", "NDCG@10 de prueba / su máximo"))
+    ax.set_title(L("KuaiRec's accuracy drop is a property of its test set", "La caída de precisión de KuaiRec es propia de su prueba"),
+                 loc="left", fontsize=8.5)
+    ax.legend(fontsize=7.5, loc="lower right")
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.02),
+               fontsize=8)
+    s0, s1 = S4["evaluation_seeds"][0], S4["evaluation_seeds"][-1]
+    fig.suptitle(L(f"Study 4 · replication on KuaiRand-Pure (MF-BPR, seeds {s0}–{s1}, positive = long_view)",
+                   f"Estudio 4 · réplica en KuaiRand-Pure (MF-BPR, semillas {s0}–{s1}, positivo = long_view)"),
+                 y=1.06, fontsize=11, fontweight="bold")
+    fig.tight_layout()
+    caption(fig, L("Line = mean of the evaluation seeds · band = min–max · markers = Patience (mean epoch used) and Full. "
+                   "Bottom right: mean test NDCG@10 divided by its own maximum (KuaiRec: MF, seeds 10–19).",
+                   "Línea = media de las semillas de evaluación · banda = mín–máx · marcadores = Patience (época usada media) "
+                   "y Full. Abajo a la derecha: NDCG@10 de prueba medio dividido por su propio máximo (KuaiRec: MF, semillas 10–19)."))
+    save(fig, "R10_kuairand", {"": pd.DataFrame(rows10), "_ndcg_shape": pd.DataFrame(shape)})
 
 print(f"\nListo. Figuras (PNG 300 dpi + PDF) y datos de cada figura (CSV) en {OUT}")
