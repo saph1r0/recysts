@@ -11,7 +11,8 @@ SALE  : {study4.processed_dir}/dataset.npz
   · positivo: play_time_ms / duration_ms > 2; si en la prueba queda < 1 positivo por usuario de
     prueba (usuarios con historial, antes de otras exclusiones), TODO el estudio usa long_view = 1
   · validación: último 10% temporal de los positivos de cada usuario
-  · usuarios de prueba sin positivos de entrenamiento: fuera; si son > 1%, se detiene
+  · usuarios de prueba sin NINGUNA interacción de entrenamiento: si son > 1%, se detiene (enmienda 1)
+  · usuarios de prueba sin positivos de entrenamiento: fuera de todas las métricas, sin tope (enmienda 1)
   · usuarios sin positivos en la prueba: fuera SOLO del NDCG (Gini y cobertura usan a todos)
   · pares de prueba que están entre los positivos de entrenamiento: fuera de la prueba
 
@@ -118,12 +119,15 @@ else:
     report["positive"]["reason"] = f"con el principal hay {main['mean_test_pos']:.3f} positivos por usuario de prueba"
 
 # ── exclusiones (anexo, sección 2) ────────────────────────────
+# enmienda 1: el tope del 1% se aplica a quien no tiene NINGUNA interacción de entrenamiento (detecta errores)
+no_rows = int((~np.isin(B["test_users_all"], std.u.unique())).sum())
 missing = len(B["test_users_all"]) - len(B["users_hist"])
-report["checks"]["test_users_without_train"] = int(missing)
-if missing > S4["max_excluded_test_users"] * len(B["test_users_all"]):
+report["checks"]["test_users_without_any_train_interaction"] = no_rows
+report["checks"]["test_users_without_train_positives_excluded"] = int(missing)
+if no_rows > S4["max_excluded_test_users"] * len(B["test_users_all"]):
     save_json(report, P["results_dir"] / "18_data_report.json")
-    sys.exit(f"{missing} de {len(B['test_users_all'])} usuarios de prueba no tienen positivos de entrenamiento "
-             f"(> {S4['max_excluded_test_users']:.0%}): el anexo dice que el estudio se detiene aquí.")
+    sys.exit(f"{no_rows} de {len(B['test_users_all'])} usuarios de prueba no tienen ninguna interacción de "
+             f"entrenamiento (> {S4['max_excluded_test_users']:.0%}): el anexo dice que el estudio se detiene aquí.")
 test = B["test"]
 users_with_pos = np.sort(test.loc[test.pos, "u"].unique())
 ndcg_ok = len(users_with_pos) >= S4["ndcg_min_users"]
@@ -165,6 +169,8 @@ print(f"Positivo usado: {report['positive']['used']} · {report['positive']['rea
 for k, v in report["sizes"].items():
     print(f"  {k}: {v:,.3f}" if isinstance(v, float) else f"  {k}: {v:,}")
 print(f"  tasa de positivos: normal={B['pos_rate_standard']:.4f} aleatoria={B['pos_rate_random']:.4f}")
-print(f"  usuarios de prueba sin historial excluidos: {missing}")
+print(f"  usuarios de prueba sin ninguna interacción de entrenamiento: {no_rows} (tope "
+      f"{S4['max_excluded_test_users']:.0%} = {S4['max_excluded_test_users'] * len(B['test_users_all']):.0f})")
+print(f"  usuarios de prueba sin positivos de entrenamiento, excluidos de todas las métricas: {missing}")
 print(f"  NDCG de prueba {'confirmatorio' if ndcg_ok else 'SOLO DESCRIPTIVO (piso de 500 no alcanzado)'}")
 print("→ results/18_data_report.json")
