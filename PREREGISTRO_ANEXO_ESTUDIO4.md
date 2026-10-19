@@ -52,11 +52,17 @@ usuario, como en KuaiRec.
 **Popularidad.** Positivos en entrenamiento; el 20% de videos con más positivos es "popular".
 
 **Exclusiones.**
-- Usuarios de prueba sin positivos de entrenamiento: se excluyen. Si superan el 1% de los usuarios
-  de prueba, el script se detiene (el mismo tope que en KuaiRec).
+- Usuarios de prueba que no aparecen en la bitácora de entrenamiento con **ninguna** interacción
+  (filas normales con `is_rand = 0` y `duration_ms > 0`): si superan el 1% de los usuarios de prueba,
+  el script se detiene. Este tope sirve para detectar errores. *(Enmienda 1.)*
+- Usuarios de prueba sin positivos de entrenamiento (con el positivo vigente): se excluyen de
+  **todas** las métricas de prueba (NDCG, Gini y cobertura), sin tope, y se reporta cuántos son. Se
+  excluyen también del Gini porque, sin positivos, su vector no se entrena y sus listas serían casi
+  aleatorias. *(Enmienda 1.)*
 - Usuarios de prueba sin ningún positivo en la prueba aleatoria: se excluyen **solo del NDCG** (no
   tiene definición sin positivos). El Gini@10 y la cobertura se calculan sobre **todos** los usuarios
-  de prueba con historial de entrenamiento, tengan o no positivos en la prueba: miden la exposición y
+  de prueba con historial de entrenamiento (es decir, con positivos de entrenamiento), tengan o no
+  positivos en la prueba: miden la exposición y
   no el acierto, y excluirlos sesgaría la equidad hacia los usuarios más activos. Así H10 y H11 no
   dependen de cuántos usuarios tienen positivos. Este grupo no tiene tope.
 - **Piso para el NDCG de prueba:** si menos de 500 usuarios tienen al menos un positivo en la prueba
@@ -138,7 +144,46 @@ como en el Estudio 3.
 11 corridas de MF (1 piloto corta y 10 de 200 épocas), del orden de 3 minutos cada una: menos de una
 hora. Se medirá con la piloto antes de lanzar las de evaluación.
 
-## 11. Qué se reporta pase lo que pase
+## 11. Enmiendas
+
+**Enmienda 1 (2026-10-18), a la sección 2 (exclusiones).**
+
+*Texto registrado en el commit `e279422`:* "Usuarios de prueba sin positivos de entrenamiento: se
+excluyen. Si superan el 1% de los usuarios de prueba, el script se detiene (el mismo tope que en
+KuaiRec)."
+
+*Por qué se cambia.* El tope venía de KuaiRec, donde los usuarios de prueba (small matrix) eran un
+subconjunto de los de entrenamiento (big matrix): superarlo indicaba un error del código. En
+KuaiRand las exposiciones aleatorias llegaron a todos los usuarios, también a los muy poco activos,
+así que es esperable que algunos no tengan ningún positivo en el periodo normal. Es una propiedad de
+los datos, no un error.
+
+*Cuándo se decidió.* Después de ver solo conteos de datos, los de `results/18_data_report.json` y los
+mismos conteos con el positivo de respaldo; antes de entrenar cualquier modelo o calcular cualquier
+métrica de modelo. Los conteos que se vieron:
+
+| | ratio > 2 | `long_view` (vigente) |
+|---|---|---|
+| Usuarios de prueba | 27.285 | 27.285 |
+| Con positivos de entrenamiento | 9.950 | 26.165 |
+| Sin positivos de entrenamiento | 17.335 (63,5%) | 1.120 (4,1%) |
+| Con al menos un positivo en la prueba | 1.334 | 17.760 |
+| Positivos de prueba por usuario con historial | 0,21 | 3,75 |
+| Tasa de positivos (normal / aleatoria) | 1,2% / 0,3% | 33,7% / 8,7% |
+
+Además: md5 correcto; 1.436.609 filas normales y 1.186.059 aleatorias; 28.874 y 36.920 filas con
+`duration_ms ≤ 0` descartadas.
+
+*Qué cambia.* El tope del 1% se mantiene con su propósito original (detectar errores) pero se aplica
+a los usuarios de prueba que no aparecen en la bitácora de entrenamiento con ninguna interacción. Los
+usuarios sin positivos de entrenamiento se excluyen de todas las métricas de prueba, sin tope, y se
+reporta cuántos son.
+
+*Limitación que se declara.* Por la regla de respaldo registrada (con ratio > 2 quedan 0,21
+positivos por usuario de prueba), el positivo efectivo del Estudio 4 es `long_view` y no ratio > 2
+como en KuaiRec. La réplica estudia el mismo fenómeno con un positivo distinto.
+
+## 12. Qué se reporta pase lo que pase
 
 Las dos hipótesis, las 10 semillas, el positivo usado, los usuarios excluidos y todo el descriptivo.
 Si el hallazgo no se replica, ese es el resultado. Cualquier cambio posterior a este commit se
