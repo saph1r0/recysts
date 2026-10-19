@@ -1,0 +1,56 @@
+{
+  "checks": {
+    "standard_rows_is_rand_1_dropped": 0,
+    "random_rows_is_rand_not_1": 0,
+    "standard_rows_duration_le_0_dropped": 28874,
+    "random_rows_duration_le_0_dropped": 36920,
+    "test_users_without_any_train_interaction": 226,
+    "test_users_without_train_positives_excluded": 1120,
+    "test_pairs_in_train_removed": 6,
+    "train_test_overlap_pairs": 0
+  },
+  "md5": {
+    "expected": "0820331067a3784d9691136f772b35a7",
+    "observed": "0820331067a3784d9691136f772b35a7"
+  },
+  "files": {
+    "log_standard_4_08_to_4_21_pure.csv": 1141112,
+    "log_standard_4_22_to_5_08_pure.csv": 295497,
+    "log_random_4_22_to_5_08_pure.csv": 1186059
+  },
+  "rows": {
+    "standard": 1436609,
+    "random": 1186059
+  },
+  "positive": {
+    "primary": "play_time_ms / duration_ms > 2.0",
+    "primary_mean_test_pos_per_user": 0.2056281407035176,
+    "threshold": 1.0,
+    "used": "long_view",
+    "reason": "con el principal hay 0.206 positivos por usuario de prueba (< 1.0): se aplica el respaldo"
+  },
+  "sizes": {
+    "n_users": 27285,
+    "n_items": 7344,
+    "train_pos": 436334,
+    "val_pos": 36033,
+    "test_users_in_random_log": 27285,
+    "test_users_with_history": 26165,
+    "test_users_with_positive": 17760,
+    "test_candidate_pairs": 1119192,
+    "test_positive_pairs": 98068,
+    "test_positives_per_user_with_history": 3.748060386011848,
+    "test_candidates_per_user_with_history": 42.77439327345691,
+    "longtail_share_of_items": 0.7976579520697168
+  },
+  "positive_rate": {
+    "standard": 0.33715933751735944,
+    "random": 0.08705300229128068
+  },
+  "ndcg": {
+    "floor_users": 500,
+    "users_with_positive": 17760,
+    "test_ndcg_confirmatory": true,
+    "note": ""
+  }
+}
