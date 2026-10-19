@@ -32,6 +32,13 @@ ESTUDIO 3 (PREREGISTRO_ANEXO_ESTUDIO3.md)
  15. Sin fugas   : la selección (14_study3_select.py, study3.py) no lee métricas de prueba
  16. Anexo       : anexo y selección commiteados antes de las semillas 30–39; código sin cambios
 
+ESTUDIO 4 (PREREGISTRO_ANEXO_ESTUDIO4.md) · réplica en KuaiRand-Pure
+ 17. Datos       : md5 publicado, tope del 1% (enmienda 1) y dataset.npz coherente con el informe
+ 18. Logs        : 10 corridas completas de MF, coherentes con su meta; la piloto sin columnas de prueba
+ 19. Entorno     : una fila de CodeCarbon por corrida, sin solapamientos ni duraciones anómalas
+ 20. Recálculo   : Patience, H10 y H11 se reproducen desde los logs
+ 21. Anexo       : commiteado antes de descargar los datos; enmienda y código fijados antes de las semillas 40–49
+
 Uso:  python 08_audit.py
 """
 import ast
@@ -577,6 +584,106 @@ later3 = git("log", "--format=%h %ad %s", "--date=format-local:%Y-%m-%dT%H:%M:%S
              f"--since={first_eval3.isoformat()}", "--", "03_train_log.py")
 check(f"{P3}Cambios de 03_train_log.py después de empezar la evaluación (solo opciones nuevas; revisar)", not later3,
       later3 or "", level="AVISO")
+
+# ══════════════════════════════════════════════════════════════
+#  ESTUDIO 4 · RÉPLICA EN KUAIRAND-PURE
+# ══════════════════════════════════════════════════════════════
+from scipy import stats as _stats
+
+P4 = "E4 · "
+S4 = cfg["study4"]
+LOGS4, SEEDS4 = ROOT / S4["logs_dir"], S4["evaluation_seeds"]
+rep4 = load_json(P["results_dir"] / "18_data_report.json")
+t4 = load_json(P["results_dir"] / "20_tests.json")
+
+# ── 17. Datos ─────────────────────────────────────────────────
+print("\n── 17. Estudio 4 · datos ──")
+check(f"{P4}md5 del archivo descargado = el publicado en Zenodo", rep4["md5"]["observed"] == S4["archive_md5"],
+      rep4["md5"]["observed"])
+arch4 = ROOT / S4["raw_dir"] / S4["archive"]
+if arch4.exists():
+    import hashlib
+    check(f"{P4}El archivo local sigue teniendo ese md5", hashlib.md5(arch4.read_bytes()).hexdigest() == S4["archive_md5"])
+n_test4 = rep4["sizes"]["test_users_in_random_log"]
+no_rows4 = rep4["checks"]["test_users_without_any_train_interaction"]
+check(f"{P4}Usuarios de prueba sin ninguna interacción de entrenamiento ≤ {S4['max_excluded_test_users']:.0%} (enmienda 1)",
+      no_rows4 <= S4["max_excluded_test_users"] * n_test4, f"{no_rows4} de {n_test4}")
+d4 = np.load(ROOT / S4["processed_dir"] / "dataset.npz")
+sz = rep4["sizes"]
+same4 = (len(d4["train_u"]) == sz["train_pos"] and len(d4["val_u"]) == sz["val_pos"]
+         and len(d4["test_users"]) == sz["test_users_with_history"] and len(d4["test_ndcg_users"]) == sz["test_users_with_positive"]
+         and int(d4["test_pos"].sum()) == sz["test_positive_pairs"])
+check(f"{P4}dataset.npz coincide con el informe de datos", same4,
+      f"positivo {rep4['positive']['used']} · Gini sobre {sz['test_users_with_history']} usuarios · NDCG sobre {sz['test_users_with_positive']}")
+tr_pairs = set(zip(d4["train_u"], d4["train_i"]))
+check(f"{P4}Ningún par de entrenamiento está entre los candidatos de prueba",
+      not any((u, i) in tr_pairs for u, i in zip(d4["test_u"], d4["test_i"])))
+
+# ── 18. Logs ──────────────────────────────────────────────────
+print("\n── 18. Estudio 4 · logs ──")
+logs4, metas4, bad = {}, {}, []
+cols4 = ["loss", "val_ndcg", "val_gini", "test_ndcg", "test_gini", "test_coverage", "spectral_ratio"]
+for sd in SEEDS4:
+    f_csv, f_meta = LOGS4 / f"mf_seed{sd}.csv", LOGS4 / f"mf_seed{sd}_meta.json"
+    if not (f_csv.exists() and f_meta.exists()):
+        bad.append(f"semilla {sd}: faltan archivos"); continue
+    df, meta = pd.read_csv(f_csv), load_json(f_meta)
+    if len(df) != E or not np.isfinite(df[cols4].values).all():
+        bad.append(f"semilla {sd}: épocas incompletas o NaN")
+    if meta["config"] != T or meta["seed"] != sd or meta.get("positive_used") != rep4["positive"]["used"]:
+        bad.append(f"semilla {sd}: meta.json no coincide")
+    f_npy = LOGS4 / f"mf_seed{sd}_test_ndcg.npy"
+    if f_npy.exists() and not np.allclose(np.load(f_npy).mean(axis=1), df.test_ndcg.values, atol=1e-5):
+        bad.append(f"semilla {sd}: .npy no coincide con test_ndcg")
+    logs4[sd], metas4[sd] = df, meta
+check(f"{P4}{len(SEEDS4)} corridas completas y coherentes con su meta", not bad and len(logs4) == len(SEEDS4), bad or f"{len(logs4)} corridas")
+pil = ROOT / "results/timing_v4" / f"mf_seed{S4['pilot_seed']}.csv"
+if pil.exists():
+    check(f"{P4}La semilla piloto no guardó ninguna métrica de prueba",
+          not [c for c in pd.read_csv(pil).columns if c.startswith("test_")])
+
+# ── 19. Entorno y energía ────────────────────────────────────
+print("\n── 19. Estudio 4 · entorno y energía ──")
+em4 = pd.read_csv(LOGS4 / "emissions.csv")
+em4["end"] = pd.to_datetime(em4.timestamp)
+em4["start"] = em4.end - pd.to_timedelta(em4.duration, unit="s")
+rows4, miss4 = {}, []
+for sd, meta in metas4.items():
+    hit = em4[(em4.project_name == f"kr_mf_s{sd}") & np.isclose(em4.energy_consumed, meta["energy_kwh_total"] or -1, rtol=1e-6)]
+    (rows4.__setitem__(sd, hit.index[0]) if len(hit) == 1 else miss4.append(sd))
+check(f"{P4}Cada corrida tiene exactamente una fila de CodeCarbon que coincide en energía", not miss4, miss4 or f"{len(rows4)} coincidencias")
+u4 = em4.loc[list(rows4.values())].sort_values("start")
+check(f"{P4}Las corridas no se solapan y usan el mismo Python",
+      int((u4.start.values[1:] < u4.end.values[:-1]).sum()) == 0 and u4.python_version.astype(str).nunique() == 1,
+      sorted(u4.python_version.astype(str).unique()))
+slow4 = u4[u4.duration > 1.5 * u4.duration.median()].project_name.tolist()
+check(f"{P4}Ninguna corrida con duración anómala (reposo)", not slow4, slow4 or f"mediana {u4.duration.median():.0f} s",
+      level="DESVIACIÓN")
+first_eval4 = u4.start.min()
+
+# ── 20. Recálculo ────────────────────────────────────────────
+print("\n── 20. Estudio 4 · recálculo desde los logs ──")
+rho4, d11 = [], []
+for sd, df in logs4.items():
+    ps = int(np.argmax(df.val_gini.values))
+    rho4.append(_stats.spearmanr(df.epoch.values[ps:], df.test_gini.values[ps:])[0])
+    _, used = rule_patience(df.val_ndcg.values, S["patience"])
+    d11.append(df.test_gini.iloc[used - 1] - df.test_gini.iloc[-1])
+check(f"{P4}H10 (ρ por semilla) y H11 (Gini Patience − Full) se reproducen desde los logs",
+      np.isclose(np.median(rho4), t4["H10"]["rho_median"]) and np.isclose(np.mean(d11), t4["H11"]["mean_diff_patience_minus_full"]),
+      f"mediana ρ = {np.median(rho4):+.4f} · ΔGini = {np.mean(d11):+.4f}")
+
+# ── 21. Anexo ─────────────────────────────────────────────────
+print("\n── 21. Estudio 4 · anexo de preregistro ──")
+if arch4.exists():
+    downloaded = pd.Timestamp.fromtimestamp(arch4.stat().st_mtime)      # hora local de la descarga
+    first4 = commits("PREREGISTRO_ANEXO_ESTUDIO4.md")
+    check(f"{P4}Anexo commiteado antes de descargar KuaiRand-Pure", bool(first4) and first4[0][1] < downloaded,
+          f"{first4[0][0]} el {first4[0][1]} · descarga {downloaded}" if first4 else "no está en git")
+prereg("PREREGISTRO_ANEXO_ESTUDIO4.md", first_eval4, "las semillas 40–49 (versión con la enmienda 1)")
+code4 = ["18_prepare_kuairand.py", "19_train_kuairand.py", "20_study4_evaluate.py", "study4.py", "models.py", "common.py"]
+moved4 = [f for f in code4 if (c := last_before(f, first_eval4)) is None or git("diff", "--stat", c[0], "--", f)]
+check(f"{P4}Código de datos, entrenamiento y pruebas sin cambios desde antes de las semillas 40–49", not moved4, moved4 or "")
 
 dirty = git("status", "--porcelain")
 print("\n── Repositorio ──")
