@@ -237,7 +237,7 @@
   {
     "check": "Cambios de c\u00f3digo despu\u00e9s del preregistro (revisar y documentar)",
     "status": "AVISO",
-    "detail": "05e707e 2026-10-17T20:49:29 Auditor\u00eda del Estudio 3 y desviaciones declaradas en el README\na3038bf 2026-10-17T20:49:28 Estudio 3: tabla para el art\u00edculo y energ\u00eda descriptiva en tres versiones\n343ba1a 2026-10-17T20:49:28 Estudio 3: resultados de H8 y H9 y figura R9 (ning\u00fan m\u00e9todo supera la frontera de BPR)\n78479ad 2026-10-17T20:38:06 Estudio 3: opci\u00f3n --energy-rerun para volver a medir solo la energ\u00eda de una corrida de evaluaci\u00f3n\n4694acb 2026-10-13T13:49:58 Estudio 3: 14_study3_select.py aplica la enmienda 1 (respaldo = elegible m\u00e1s cercano a la frontera)\n53447b5 2026-10-13T13:44:31 Estudio 3: opci\u00f3n --timing para medir tiempos en results/timing/ (fuera de logs_v3/)\nf67ad18 2026-10-13T13:38:07 Estudio 3: figura R9 de frontera; la auditor\u00eda ignora el bloque study3 al comparar los Estudios 1 y 2\n74f28c1 2026-10-13T13:38:07 Estudio 3: selecci\u00f3n (14), prueba de frontera H8-H9 (15) y logs falsos de prueba\n9e0b124 2026-10-13T13:38:07 Estudio 3: variantes de entrenamiento (popneg, resn, prism, bpr_nol2) y --study3\nd342d97 2026-10-13T13:30:17 Exploratorio: regla GES del c\u00f3digo publicado\n8a4b832 2026-10-12T11:51:29 Cierre de los Estudios 1 y 2: auditor\u00eda del Estudio 2, desviaciones declaradas y limpieza\n99037d7 2026-10-12T11:51:29 Cierre de resultados: script de GES por escala de energ\u00eda, cobertura y segundos en la tabla, figura R8\n398d5e5 2026-10-06T14:27:22 Estudio 2: resultados de evaluaci\u00f3n (FAER v2 no supera a FAER v1 ni a Budget+R)\nf21b36f 2026-10-05T23:31:00 Estudio 2: c\u00f3digo FAER v2\n879d00f 2026-10-04T15:47:43 Entrenamiento completo: 26 corridas (MF+LightGCN, semillas 0-2 y 10-19)\nb3f87e5 2026-09-29T22:50:38 Figuras del art\u00edculo (fases 1-3 y preliminares de calibraci\u00f3n)"
+    "detail": "ed51e1b 2026-10-19T11:21:11 Auditor\u00eda: Estudio 4 (datos, logs, energ\u00eda, rec\u00e1lculo de H10-H11 y anexo)\n9f3a592 2026-10-18T23:02:13 Estudio 4: 18_prepare_kuairand.py aplica la enmienda 1\n17d5f44 2026-10-18T09:40:18 Estudio 4: preparaci\u00f3n de KuaiRand-Pure, entrenamiento, H10-H11 y prueba sint\u00e9tica\n05e707e 2026-10-17T20:49:29 Auditor\u00eda del Estudio 3 y desviaciones declaradas en el README\na3038bf 2026-10-17T20:49:28 Estudio 3: tabla para el art\u00edculo y energ\u00eda descriptiva en tres versiones\n343ba1a 2026-10-17T20:49:28 Estudio 3: resultados de H8 y H9 y figura R9 (ning\u00fan m\u00e9todo supera la frontera de BPR)\n78479ad 2026-10-17T20:38:06 Estudio 3: opci\u00f3n --energy-rerun para volver a medir solo la energ\u00eda de una corrida de evaluaci\u00f3n\n4694acb 2026-10-13T13:49:58 Estudio 3: 14_study3_select.py aplica la enmienda 1 (respaldo = elegible m\u00e1s cercano a la frontera)\n53447b5 2026-10-13T13:44:31 Estudio 3: opci\u00f3n --timing para medir tiempos en results/timing/ (fuera de logs_v3/)\nf67ad18 2026-10-13T13:38:07 Estudio 3: figura R9 de frontera; la auditor\u00eda ignora el bloque study3 al comparar los Estudios 1 y 2\n74f28c1 2026-10-13T13:38:07 Estudio 3: selecci\u00f3n (14), prueba de frontera H8-H9 (15) y logs falsos de prueba\n9e0b124 2026-10-13T13:38:07 Estudio 3: variantes de entrenamiento (popneg, resn, prism, bpr_nol2) y --study3\nd342d97 2026-10-13T13:30:17 Exploratorio: regla GES del c\u00f3digo publicado\n8a4b832 2026-10-12T11:51:29 Cierre de los Estudios 1 y 2: auditor\u00eda del Estudio 2, desviaciones declaradas y limpieza\n99037d7 2026-10-12T11:51:29 Cierre de resultados: script de GES por escala de energ\u00eda, cobertura y segundos en la tabla, figura R8\n398d5e5 2026-10-06T14:27:22 Estudio 2: resultados de evaluaci\u00f3n (FAER v2 no supera a FAER v1 ni a Budget+R)\nf21b36f 2026-10-05T23:31:00 Estudio 2: c\u00f3digo FAER v2\n879d00f 2026-10-04T15:47:43 Entrenamiento completo: 26 corridas (MF+LightGCN, semillas 0-2 y 10-19)\nb3f87e5 2026-09-29T22:50:38 Figuras del art\u00edculo (fases 1-3 y preliminares de calibraci\u00f3n)"
   },
   {
     "check": "E2 \u00b7 mf_seed0",
@@ -533,6 +533,86 @@
     "check": "E3 \u00b7 Cambios de 03_train_log.py despu\u00e9s de empezar la evaluaci\u00f3n (solo opciones nuevas; revisar)",
     "status": "AVISO",
     "detail": "78479ad 2026-10-17T20:38:06 Estudio 3: opci\u00f3n --energy-rerun para volver a medir solo la energ\u00eda de una corrida de evaluaci\u00f3n"
+  },
+  {
+    "check": "E4 \u00b7 md5 del archivo descargado = el publicado en Zenodo",
+    "status": "OK",
+    "detail": "0820331067a3784d9691136f772b35a7"
+  },
+  {
+    "check": "E4 \u00b7 El archivo local sigue teniendo ese md5",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E4 \u00b7 Usuarios de prueba sin ninguna interacci\u00f3n de entrenamiento \u2264 1% (enmienda 1)",
+    "status": "OK",
+    "detail": "226 de 27285"
+  },
+  {
+    "check": "E4 \u00b7 dataset.npz coincide con el informe de datos",
+    "status": "OK",
+    "detail": "positivo long_view \u00b7 Gini sobre 26165 usuarios \u00b7 NDCG sobre 17760"
+  },
+  {
+    "check": "E4 \u00b7 Ning\u00fan par de entrenamiento est\u00e1 entre los candidatos de prueba",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E4 \u00b7 10 corridas completas y coherentes con su meta",
+    "status": "OK",
+    "detail": "10 corridas"
+  },
+  {
+    "check": "E4 \u00b7 La semilla piloto no guard\u00f3 ninguna m\u00e9trica de prueba",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E4 \u00b7 Cada corrida tiene exactamente una fila de CodeCarbon que coincide en energ\u00eda",
+    "status": "OK",
+    "detail": "10 coincidencias"
+  },
+  {
+    "check": "E4 \u00b7 Las corridas no se solapan y usan el mismo Python",
+    "status": "OK",
+    "detail": "['3.10.20']"
+  },
+  {
+    "check": "E4 \u00b7 Ninguna corrida con duraci\u00f3n an\u00f3mala (reposo)",
+    "status": "OK",
+    "detail": "mediana 221 s"
+  },
+  {
+    "check": "E4 \u00b7 H10 (\u03c1 por semilla) y H11 (Gini Patience \u2212 Full) se reproducen desde los logs",
+    "status": "OK",
+    "detail": "mediana \u03c1 = -0.9996 \u00b7 \u0394Gini = +0.0629"
+  },
+  {
+    "check": "E4 \u00b7 Anexo commiteado antes de descargar KuaiRand-Pure",
+    "status": "OK",
+    "detail": "e279422 el 2026-10-18 09:34:36 \u00b7 descarga 2026-10-18 09:42:21.759239"
+  },
+  {
+    "check": "PREREGISTRO_ANEXO_ESTUDIO4.md commiteado ANTES de las semillas 40\u201349 (versi\u00f3n con la enmienda 1)",
+    "status": "OK",
+    "detail": "f93c313 el 2026-10-18 23:02:13 \u00b7 primera corrida 2026-10-18 23:04:32.684955500"
+  },
+  {
+    "check": "PREREGISTRO_ANEXO_ESTUDIO4.md: el texto es el registrado en f93c313 (solo cambia la l\u00ednea Fecha/Commit)",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "PREREGISTRO_ANEXO_ESTUDIO4.md tiene fecha y commit rellenados",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E4 \u00b7 C\u00f3digo de datos, entrenamiento y pruebas sin cambios desde antes de las semillas 40\u201349",
+    "status": "OK",
+    "detail": ""
   },
   {
     "check": "Repositorio sin cambios sin commitear",
