@@ -1,0 +1,3 @@
+Hypothesis,Estimate,p (Wilcoxon),p_Holm,Result
+"H10: Spearman ρ(epoch, test Gini@10) per seed, from the validation-Gini peak to epoch 200",median ρ = -1.000 (range -1.000 to -0.999),0.0020,0.0039,supported
+"H11: test Gini@10, Patience − Full","+0.0629 [95% CI +0.0608, +0.0648]",0.0020,0.0039,replicated
