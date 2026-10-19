@@ -1,0 +1,49 @@
+{
+  "dataset": "KuaiRand-Pure",
+  "model": "mf",
+  "seed": 45,
+  "epochs": 200,
+  "device": "mps",
+  "total_seconds": 217.72450362498057,
+  "train_seconds": 37.83439492186881,
+  "energy_kwh_total": 0.0009484398284786375,
+  "emissions_kg_total": 0.00025273834861333033,
+  "positive_used": "long_view",
+  "config": {
+    "models": [
+      "mf",
+      "lightgcn"
+    ],
+    "calibration_seeds": [
+      0,
+      1,
+      2
+    ],
+    "evaluation_seeds": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "max_epochs": 200,
+    "embed_dim": 64,
+    "lr": 0.001,
+    "lr_by_model": {
+      "mf": 0.001,
+      "lightgcn": 0.005
+    },
+    "weight_decay": 0.0,
+    "l2_reg": 0.0001,
+    "batch_size": 8192,
+    "lightgcn_layers": 3,
+    "k": 10,
+    "track_energy": true,
+    "carbon_intensity_kg_per_kwh": null
+  }
+}
