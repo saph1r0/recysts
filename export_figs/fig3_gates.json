@@ -1,0 +1,23 @@
+{
+ "gate1": {
+  "rho": -0.1887966105491809,
+  "p": 1.0660857423499203e-55,
+  "pass": true
+ },
+ "gate3_peak7": 0.6162790697674418,
+ "dunn": {
+  "growth_vs_mature": {
+   "p_holm": 1.3588804830971354e-14,
+   "median_diff": -0.0394174689888378
+  },
+  "growth_vs_decline": {
+   "p_holm": 0.0,
+   "median_diff": 0.35794447487753106
+  },
+  "mature_vs_decline": {
+   "p_holm": 0.0,
+   "median_diff": 0.39736194386636886
+  }
+ },
+ "reference_date": "2020-08-26"
+}
