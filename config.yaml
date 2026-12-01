@@ -130,3 +130,30 @@ study5:
   ndcg_floor: 0.95                                # NDCG val del checkpoint >= 95% del máximo ya visto
   weights: {accuracy: 0.5, fairness: 0.5}         # pesos de la Ec. 3 de Kpatcha (2025)
 
+
+# ── Estudio 6 · acoplamiento carbono–equidad (PREREGISTRO_ANEXO_ESTUDIO6.md) ──
+# Fijado en el anexo: NO cambiar después del commit del anexo. Sin entrenamiento nuevo.
+study6:
+  primary: {logs: results/logs_v5, model: mf, seeds: [50, 51, 52, 53, 54, 55, 56, 57, 58, 59]}
+  replication: {logs: results/logs_v4, model: mf, seeds: [40, 41, 42, 43, 44, 45, 46, 47, 48, 49]}
+  exploratory: {logs: results/logs, models: [mf, lightgcn], seeds: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]}
+  ges: {threshold: 40, tolerance: 5}              # configuración principal del Estudio 1, sin cambios
+  # gCO2/kWh de la electricidad, OWID energy-data 2025 (columna carbon_intensity_elec, fuente Ember).
+  # Copia exacta de CI_G en 099_country_carbon.py (la auditoría lo comprueba).
+  carbon_intensity_g_per_kwh:
+    NOR: 28.11
+    SWE: 35.26
+    FRA: 41.44
+    BRA: 109.95
+    ESP: 153.60
+    CAN: 190.72
+    GBR: 217.41
+    PER: 238.25
+    CHL: 289.49
+    DEU: 329.65
+    USA: 384.40
+    JPN: 477.26
+    CHN: 525.34
+    POL: 588.60
+    IND: 670.13
+    ZAF: 699.29

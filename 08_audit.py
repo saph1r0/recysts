@@ -685,6 +685,52 @@ code4 = ["18_prepare_kuairand.py", "19_train_kuairand.py", "20_study4_evaluate.p
 moved4 = [f for f in code4 if (c := last_before(f, first_eval4)) is None or git("diff", "--stat", c[0], "--", f)]
 check(f"{P4}Código de datos, entrenamiento y pruebas sin cambios desde antes de las semillas 40–49", not moved4, moved4 or "")
 
+# ══════════════════════════════════════════════════════════════
+#  ESTUDIO 5 · FAER-S
+# ══════════════════════════════════════════════════════════════
+P5, S5 = "E5 · ", cfg["study5"]
+LOGS5, SEEDS5 = P["logs_v5_dir"], S5["evaluation_seeds"]
+f_t5 = P["results_dir"] / "22_tests.json"
+if not f_t5.exists():
+    print("\n── 22-24. Estudio 5 ──")
+    check(f"{P5}Resultados del Estudio 5", False, "aún no hay 22_tests.json", level="AVISO")
+else:
+    from faer_s import faer_s
+    t5 = load_json(f_t5)
+    # ── 22. Logs y energía ───────────────────────────────────
+    print("\n── 22. Estudio 5 · logs y energía ──")
+    logs5, metas5 = check_logs(LOGS5, S5["models"], SEEDS5, BASE_COLS, P5)
+    when5 = check_energy(LOGS5, metas5, P5)
+    first_eval5 = min(w[0] for w in when5.values()) if when5 else None
+    stray = sorted(f.name for f in LOGS5.glob("*_seed*.csv")
+                   if int(f.stem.split("seed")[1]) not in SEEDS5)
+    check(f"{P5}logs_v5/ solo tiene semillas 50–59", not stray, stray or "")
+
+    # ── 23. Recálculo ────────────────────────────────────────
+    print("\n── 23. Estudio 5 · recálculo desde los logs ──")
+    dg, same = [], []
+    for (m, sd), df in logs5.items():
+        r = faer_s(df, S["patience"], S5["ndcg_floor"], S5["weights"]["accuracy"], S5["weights"]["fairness"])
+        dg.append(df.test_gini.iloc[r["faer_s_epoch"] - 1] - df.test_gini.iloc[r["patience_epoch"] - 1])
+        same.append(r["faer_s_epoch"] <= r["stop_epoch"])
+    check(f"{P5}H12 (ΔGini FAER-S − Patience) se reproduce desde los logs",
+          bool(dg) and np.isclose(np.mean(dg), t5["H12"]["mean_diff"]), f"ΔGini = {np.mean(dg) if dg else np.nan:+.5f}")
+    check(f"{P5}FAER-S nunca usa épocas que Patience no entrenó (misma energía)", all(same))
+    _, leak5, absent5 = no_test_leak("faer_s.py", ["rule_patience", "select_checkpoint", "faer_s"])
+    check(f"{P5}La regla FAER-S no lee métricas de prueba", not leak5 and not absent5, leak5 or absent5 or "")
+
+    # ── 24. Anexo ────────────────────────────────────────────
+    print("\n── 24. Estudio 5 · anexo de preregistro ──")
+    prereg("PREREGISTRO_ANEXO_ESTUDIO5.md", first_eval5, "las semillas 50–59")
+    code5 = ["faer_s.py", "03_train_log.py", "models.py", "common.py"]
+    moved5 = [f for f in code5 if (c := last_before(f, first_eval5)) is None or git("diff", "--stat", c[0], "--", f)]
+    check(f"{P5}Regla y entrenamiento sin cambios desde antes de las semillas 50–59", not moved5, moved5 or "")
+    cfg_reg = last_before("config.yaml", first_eval5)
+    if cfg_reg:
+        import yaml
+        old5 = yaml.safe_load(git("show", f"{cfg_reg[0]}:config.yaml") or "{}").get("study5")
+        check(f"{P5}Bloque study5 de config.yaml igual al registrado", old5 == S5, cfg_reg[0])
+
 dirty = git("status", "--porcelain")
 print("\n── Repositorio ──")
 check("Repositorio sin cambios sin commitear", not dirty, dirty or "", level="AVISO")
