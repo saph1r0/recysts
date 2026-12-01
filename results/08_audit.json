@@ -237,7 +237,7 @@
   {
     "check": "Cambios de c\u00f3digo despu\u00e9s del preregistro (revisar y documentar)",
     "status": "AVISO",
-    "detail": "ed51e1b 2026-10-19T11:21:11 Auditor\u00eda: Estudio 4 (datos, logs, energ\u00eda, rec\u00e1lculo de H10-H11 y anexo)\n9f3a592 2026-10-18T23:02:13 Estudio 4: 18_prepare_kuairand.py aplica la enmienda 1\n17d5f44 2026-10-18T09:40:18 Estudio 4: preparaci\u00f3n de KuaiRand-Pure, entrenamiento, H10-H11 y prueba sint\u00e9tica\n05e707e 2026-10-17T20:49:29 Auditor\u00eda del Estudio 3 y desviaciones declaradas en el README\na3038bf 2026-10-17T20:49:28 Estudio 3: tabla para el art\u00edculo y energ\u00eda descriptiva en tres versiones\n343ba1a 2026-10-17T20:49:28 Estudio 3: resultados de H8 y H9 y figura R9 (ning\u00fan m\u00e9todo supera la frontera de BPR)\n78479ad 2026-10-17T20:38:06 Estudio 3: opci\u00f3n --energy-rerun para volver a medir solo la energ\u00eda de una corrida de evaluaci\u00f3n\n4694acb 2026-10-13T13:49:58 Estudio 3: 14_study3_select.py aplica la enmienda 1 (respaldo = elegible m\u00e1s cercano a la frontera)\n53447b5 2026-10-13T13:44:31 Estudio 3: opci\u00f3n --timing para medir tiempos en results/timing/ (fuera de logs_v3/)\nf67ad18 2026-10-13T13:38:07 Estudio 3: figura R9 de frontera; la auditor\u00eda ignora el bloque study3 al comparar los Estudios 1 y 2\n74f28c1 2026-10-13T13:38:07 Estudio 3: selecci\u00f3n (14), prueba de frontera H8-H9 (15) y logs falsos de prueba\n9e0b124 2026-10-13T13:38:07 Estudio 3: variantes de entrenamiento (popneg, resn, prism, bpr_nol2) y --study3\nd342d97 2026-10-13T13:30:17 Exploratorio: regla GES del c\u00f3digo publicado\n8a4b832 2026-10-12T11:51:29 Cierre de los Estudios 1 y 2: auditor\u00eda del Estudio 2, desviaciones declaradas y limpieza\n99037d7 2026-10-12T11:51:29 Cierre de resultados: script de GES por escala de energ\u00eda, cobertura y segundos en la tabla, figura R8\n398d5e5 2026-10-06T14:27:22 Estudio 2: resultados de evaluaci\u00f3n (FAER v2 no supera a FAER v1 ni a Budget+R)\nf21b36f 2026-10-05T23:31:00 Estudio 2: c\u00f3digo FAER v2\n879d00f 2026-10-04T15:47:43 Entrenamiento completo: 26 corridas (MF+LightGCN, semillas 0-2 y 10-19)\nb3f87e5 2026-09-29T22:50:38 Figuras del art\u00edculo (fases 1-3 y preliminares de calibraci\u00f3n)"
+    "detail": "9e3afff 2026-11-30T22:54:23 Preregistro Estudio 6: acoplamiento carbono-equidad de GES (H14-H16), sin entrenamiento nuevo\n7f480cc 2026-11-30T21:32:24 Estudio 5: evaluaci\u00f3n H12-H13 (22), lanzador run_study5.sh y logs falsos de prueba\n3a22645 2026-11-30T21:31:16 Preregistro Estudio 5: FAER-S (FAER como selecci\u00f3n de checkpoint), semillas 50-59\nf72d3fb 2026-11-30T15:35:07 rulestop\na552f34 2026-10-19T11:23:16 Estudio 4: tabla para el art\u00edculo (H10, H11 y descriptivos de Patience frente a Full)\n28bc3e5 2026-10-19T11:22:59 Estudio 4: figura R10 (r\u00e9plica en KuaiRand-Pure y forma del NDCG de prueba frente a KuaiRec)\ned51e1b 2026-10-19T11:21:11 Auditor\u00eda: Estudio 4 (datos, logs, energ\u00eda, rec\u00e1lculo de H10-H11 y anexo)\n9f3a592 2026-10-18T23:02:13 Estudio 4: 18_prepare_kuairand.py aplica la enmienda 1\n17d5f44 2026-10-18T09:40:18 Estudio 4: preparaci\u00f3n de KuaiRand-Pure, entrenamiento, H10-H11 y prueba sint\u00e9tica\n05e707e 2026-10-17T20:49:29 Auditor\u00eda del Estudio 3 y desviaciones declaradas en el README\na3038bf 2026-10-17T20:49:28 Estudio 3: tabla para el art\u00edculo y energ\u00eda descriptiva en tres versiones\n343ba1a 2026-10-17T20:49:28 Estudio 3: resultados de H8 y H9 y figura R9 (ning\u00fan m\u00e9todo supera la frontera de BPR)\n78479ad 2026-10-17T20:38:06 Estudio 3: opci\u00f3n --energy-rerun para volver a medir solo la energ\u00eda de una corrida de evaluaci\u00f3n\n4694acb 2026-10-13T13:49:58 Estudio 3: 14_study3_select.py aplica la enmienda 1 (respaldo = elegible m\u00e1s cercano a la frontera)\n53447b5 2026-10-13T13:44:31 Estudio 3: opci\u00f3n --timing para medir tiempos en results/timing/ (fuera de logs_v3/)\nf67ad18 2026-10-13T13:38:07 Estudio 3: figura R9 de frontera; la auditor\u00eda ignora el bloque study3 al comparar los Estudios 1 y 2\n74f28c1 2026-10-13T13:38:07 Estudio 3: selecci\u00f3n (14), prueba de frontera H8-H9 (15) y logs falsos de prueba\n9e0b124 2026-10-13T13:38:07 Estudio 3: variantes de entrenamiento (popneg, resn, prism, bpr_nol2) y --study3\nd342d97 2026-10-13T13:30:17 Exploratorio: regla GES del c\u00f3digo publicado\n8a4b832 2026-10-12T11:51:29 Cierre de los Estudios 1 y 2: auditor\u00eda del Estudio 2, desviaciones declaradas y limpieza\n99037d7 2026-10-12T11:51:29 Cierre de resultados: script de GES por escala de energ\u00eda, cobertura y segundos en la tabla, figura R8\n398d5e5 2026-10-06T14:27:22 Estudio 2: resultados de evaluaci\u00f3n (FAER v2 no supera a FAER v1 ni a Budget+R)\nf21b36f 2026-10-05T23:31:00 Estudio 2: c\u00f3digo FAER v2\n879d00f 2026-10-04T15:47:43 Entrenamiento completo: 26 corridas (MF+LightGCN, semillas 0-2 y 10-19)\nb3f87e5 2026-09-29T22:50:38 Figuras del art\u00edculo (fases 1-3 y preliminares de calibraci\u00f3n)"
   },
   {
     "check": "E2 \u00b7 mf_seed0",
@@ -532,7 +532,7 @@
   {
     "check": "E3 \u00b7 Cambios de 03_train_log.py despu\u00e9s de empezar la evaluaci\u00f3n (solo opciones nuevas; revisar)",
     "status": "AVISO",
-    "detail": "78479ad 2026-10-17T20:38:06 Estudio 3: opci\u00f3n --energy-rerun para volver a medir solo la energ\u00eda de una corrida de evaluaci\u00f3n"
+    "detail": "3a22645 2026-11-30T21:31:16 Preregistro Estudio 5: FAER-S (FAER como selecci\u00f3n de checkpoint), semillas 50-59\n78479ad 2026-10-17T20:38:06 Estudio 3: opci\u00f3n --energy-rerun para volver a medir solo la energ\u00eda de una corrida de evaluaci\u00f3n"
   },
   {
     "check": "E4 \u00b7 md5 del archivo descargado = el publicado en Zenodo",
@@ -615,8 +615,158 @@
     "detail": ""
   },
   {
+    "check": "E5 \u00b7 mf_seed50",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E5 \u00b7 mf_seed51",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E5 \u00b7 mf_seed52",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E5 \u00b7 mf_seed53",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E5 \u00b7 mf_seed54",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E5 \u00b7 mf_seed55",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E5 \u00b7 mf_seed56",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E5 \u00b7 mf_seed57",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E5 \u00b7 mf_seed58",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E5 \u00b7 mf_seed59",
+    "status": "OK",
+    "detail": "device=mps"
+  },
+  {
+    "check": "E5 \u00b7 Hay 10 corridas",
+    "status": "OK",
+    "detail": "10"
+  },
+  {
+    "check": "E5 \u00b7 Todas las curvas son distintas entre s\u00ed (no hay archivos copiados)",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E5 \u00b7 mf: mismo dispositivo en todas las semillas",
+    "status": "OK",
+    "detail": "{'mps'}"
+  },
+  {
+    "check": "E5 \u00b7 Cada log tiene exactamente una fila de CodeCarbon que coincide en energ\u00eda",
+    "status": "OK",
+    "detail": "10 coincidencias"
+  },
+  {
+    "check": "E5 \u00b7 Todas las corridas que quedaron usan el mismo Python",
+    "status": "OK",
+    "detail": "['3.10.20']"
+  },
+  {
+    "check": "E5 \u00b7 Filas de CodeCarbon descartadas (documentar en el paper)",
+    "status": "OK",
+    "detail": "ninguna"
+  },
+  {
+    "check": "E5 \u00b7 logs_v5/ solo tiene semillas 50\u201359",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E5 \u00b7 H12 (\u0394Gini FAER-S \u2212 Patience) se reproduce desde los logs",
+    "status": "OK",
+    "detail": "\u0394Gini = -0.00120"
+  },
+  {
+    "check": "E5 \u00b7 FAER-S nunca usa \u00e9pocas que Patience no entren\u00f3 (misma energ\u00eda)",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E5 \u00b7 La regla FAER-S no lee m\u00e9tricas de prueba",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "PREREGISTRO_ANEXO_ESTUDIO5.md commiteado ANTES de las semillas 50\u201359",
+    "status": "OK",
+    "detail": "3a22645 el 2026-11-30 21:31:16 \u00b7 primera corrida 2026-11-30 22:35:33.186554"
+  },
+  {
+    "check": "PREREGISTRO_ANEXO_ESTUDIO5.md: el texto es el registrado en 3a22645 (solo cambia la l\u00ednea Fecha/Commit)",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "PREREGISTRO_ANEXO_ESTUDIO5.md tiene fecha y commit rellenados",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E5 \u00b7 Regla y entrenamiento sin cambios desde antes de las semillas 50\u201359",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E5 \u00b7 Bloque study5 de config.yaml igual al registrado",
+    "status": "OK",
+    "detail": "3a22645"
+  },
+  {
+    "check": "E6 \u00b7 Intensidades de config.yaml = las de 099_country_carbon.py",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E6 \u00b7 Anexo commiteado antes de los resultados por pa\u00eds (23_per_seed_country.csv)",
+    "status": "OK",
+    "detail": "9e3afff el 2026-11-30 22:54:23 \u00b7 resultados 2026-11-30 22:59:05.496322"
+  },
+  {
+    "check": "E6 \u00b7 Bloque study6 de config.yaml igual al registrado",
+    "status": "OK",
+    "detail": "9e3afff"
+  },
+  {
+    "check": "E6 \u00b7 23_study6_country.py sin cambios desde el anexo",
+    "status": "OK",
+    "detail": ""
+  },
+  {
+    "check": "E6 \u00b7 H14 (mediana de \u03c1(CI, parada de GES)) se reproduce desde los logs",
+    "status": "OK",
+    "detail": "mediana \u03c1 = -0.804 sobre 1 semillas evaluables"
+  },
+  {
     "check": "Repositorio sin cambios sin commitear",
     "status": "AVISO",
-    "detail": "M results/08_audit.json"
+    "detail": "M 08_audit.py\n M results/08_audit.json\n?? results/22_per_seed.csv\n?? results/22_price_country.csv\n?? results/22_table.csv\n?? results/22_tests.json\n?? results/23_per_seed.csv\n?? results/23_per_seed_country.csv\n?? results/23_tests.json\n?? results/figures/C7_carbon_fairness.pdf\n?? results/figures/C7_carbon_fairness.png\n?? results/logs_v5/\n?? results/paper/table_study5.md\n?? results/paper/table_study6.md\n?? run_v5.log"
   }
 ]

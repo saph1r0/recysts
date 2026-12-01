@@ -1,0 +1,89 @@
+{
+  "seeds": [
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59
+  ],
+  "rule": {
+    "ndcg_floor": 0.95,
+    "weights": {
+      "accuracy": 0.5,
+      "fairness": 0.5
+    },
+    "patience": 10
+  },
+  "H12": {
+    "n": 10,
+    "mean_diff": -0.001198877867949122,
+    "p": 0.0625,
+    "ci95": [
+      -0.002285056500968907,
+      -0.00032449313269681255
+    ],
+    "seeds_changed": 5,
+    "supported": false
+  },
+  "H13": {
+    "rel_diff_mean": -0.006685141499003085,
+    "ci95": [
+      -0.012394509262242035,
+      -0.001861828170160317
+    ],
+    "margin": -0.02,
+    "pass": true
+  },
+  "success": false,
+  "energy_identical_to_patience": true,
+  "secondary_fair_only": {
+    "H12_like": {
+      "n": 10,
+      "mean_diff": -0.0019215999761248658,
+      "p": 0.0078125,
+      "ci95": [
+        -0.0031436043376031923,
+        -0.0007686937095375305
+      ],
+      "seeds_changed": 8,
+      "supported": true
+    },
+    "H13_like": {
+      "rel_diff_mean": -0.00972239519342509,
+      "ci95": [
+        -0.016023415969485096,
+        -0.0036416297369675408
+      ],
+      "margin": -0.02,
+      "pass": true
+    }
+  },
+  "kuairand_descriptive": {
+    "H12_like": {
+      "n": 10,
+      "mean_diff": -0.0032230666413539224,
+      "p": 0.0078125,
+      "ci95": [
+        -0.004489043687787527,
+        -0.0019345637101901736
+      ],
+      "seeds_changed": 8,
+      "supported": true
+    },
+    "H13_like": {
+      "rel_diff_mean": 0.0033839237741897094,
+      "ci95": [
+        0.001975869926626278,
+        0.004892375817454881
+      ],
+      "margin": -0.02,
+      "pass": true
+    },
+    "note": "NDCG = videos aleatorios de KuaiRand; semillas ya observadas"
+  }
+}

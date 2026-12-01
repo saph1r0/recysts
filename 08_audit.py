@@ -278,13 +278,13 @@ check("La calibración usa solo CALIB", "for s in CALIB" in src)
 print("\n── 6. Preregistro ──")
 h1 = prereg("PREREGISTRO.md", first_run_start, "la primera corrida")
 if h1:
-    # solo los parámetros registrados: los Estudios 2, 3 y 4 añadieron cada uno su propio bloque
+    # solo los parámetros registrados: los Estudios 2 a 6 añadieron cada uno su propio bloque
     then = yaml.safe_load(git("show", f"{h1}:config.yaml"))
     now = yaml.safe_load((ROOT / "config.yaml").read_text())
     for c in (then, now):
-        for block in ("faer_v2", "study3", "study4"):
+        for block in ("faer_v2", "study3", "study4", "study5", "study6"):
             c.pop(block, None)
-        for path in ("logs_v2_dir", "logs_v3_dir"):
+        for path in ("logs_v2_dir", "logs_v3_dir", "logs_v5_dir"):
             c["paths"].pop(path, None)
     diff = sorted(k for k in set(then) | set(now) if then.get(k) != now.get(k))
     check("config.yaml: parámetros del Estudio 1 sin cambios después del preregistro", not diff, diff or "")
@@ -727,9 +727,58 @@ else:
     check(f"{P5}Regla y entrenamiento sin cambios desde antes de las semillas 50–59", not moved5, moved5 or "")
     cfg_reg = last_before("config.yaml", first_eval5)
     if cfg_reg:
-        import yaml
         old5 = yaml.safe_load(git("show", f"{cfg_reg[0]}:config.yaml") or "{}").get("study5")
         check(f"{P5}Bloque study5 de config.yaml igual al registrado", old5 == S5, cfg_reg[0])
+
+# ══════════════════════════════════════════════════════════════
+#  ESTUDIO 6 · acoplamiento carbono–equidad
+# ══════════════════════════════════════════════════════════════
+P6, S6 = "E6 · ", cfg["study6"]
+f_t6 = P["results_dir"] / "23_tests.json"
+print("\n── 25. Estudio 6 · intensidades y anexo ──")
+src099 = (ROOT / "099_country_carbon.py").read_text()
+a099 = src099.index("{", src099.index("CI_G = {"))
+ci099 = {iso: g for iso, g in ast.literal_eval(src099[a099: src099.index("}", a099) + 1]).values()}
+check(f"{P6}Intensidades de config.yaml = las de 099_country_carbon.py", ci099 == S6["carbon_intensity_g_per_kwh"])
+if not f_t6.exists():
+    check(f"{P6}Resultados del Estudio 6", False, "aún no hay 23_tests.json", level="AVISO")
+else:
+    t6 = load_json(f_t6)
+    out6 = (ROOT / "results/23_per_seed_country.csv")
+    first_read6 = pd.Timestamp.fromtimestamp(out6.stat().st_mtime) if out6.exists() else None
+    reg6 = last_before("PREREGISTRO_ANEXO_ESTUDIO6.md", first_read6)
+    check(f"{P6}Anexo commiteado antes de los resultados por país (23_per_seed_country.csv)", reg6 is not None,
+          f"{reg6[0]} el {reg6[1]} · resultados {first_read6}" if reg6 else "")
+    if reg6:
+        old6 = yaml.safe_load(git("show", f"{reg6[0]}:config.yaml") or "{}").get("study6")
+        check(f"{P6}Bloque study6 de config.yaml igual al registrado", old6 == S6, reg6[0])
+        moved6 = [f for f in ["23_study6_country.py"] if git("diff", "--stat", reg6[0], "--", f)]
+        check(f"{P6}23_study6_country.py sin cambios desde el anexo", not moved6, moved6 or "")
+
+    # ── 26. Recálculo de H14 desde los logs (conjunto principal) ──
+    print("\n── 26. Estudio 6 · recálculo ──")
+    pr = S6["primary"]
+    rhos = []
+    for sd in pr["seeds"]:
+        df = pd.read_csv(ROOT / pr["logs"] / f"{pr['model']}_seed{sd}.csv")
+        st = []
+        for iso, g in S6["carbon_intensity_g_per_kwh"].items():
+            kg = df.cum_energy_kwh.values * g / 1000.0
+            aer = np.full(len(df), np.inf)
+            aer[1:] = np.diff(df.val_ndcg.values) / np.maximum(np.diff(kg), 1e-18)
+            run, stop = 0, len(df)
+            for e in range(1, len(aer)):
+                run = run + 1 if aer[e] < S6["ges"]["threshold"] else 0
+                if run > S6["ges"]["tolerance"]:
+                    stop = e + 1
+                    break
+            st.append((g, stop))
+        if len({s for _, s in st}) > 1:
+            rhos.append(_stats.spearmanr(*zip(*st))[0])
+    med = float(np.median(rhos)) if rhos else np.nan
+    check(f"{P6}H14 (mediana de ρ(CI, parada de GES)) se reproduce desde los logs",
+          (not rhos and t6["primary_kuairec"]["H14"]["n_evaluable"] == 0) or np.isclose(med, t6["primary_kuairec"]["H14"]["median"]),
+          f"mediana ρ = {med:+.3f} sobre {len(rhos)} semillas evaluables")
 
 dirty = git("status", "--porcelain")
 print("\n── Repositorio ──")

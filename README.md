@@ -10,6 +10,8 @@ Proyecto nuevo, separado del anterior (`GreenLifePEFT-MRS`). Reutiliza de él so
 | 2 · FAER v2 | `PREREGISTRO_ANEXO_FAERv2.md` (commit `9524731`, 2026-10-05) | calibración 0–9, evaluación 20–29 | FAER v2 no supera a FAER v1 ni a la corrección en época fija |
 | 3 · prueba de frontera | `PREREGISTRO_ANEXO_ESTUDIO3.md` (commit `2c02476`, enmienda 1 en `2806c34`, 2026-10-13) | selección 0–4, evaluación 30–39 | PopNeg, ReSN y PRISM bajan el Gini a 28 épocas, pero ninguno supera la frontera energía–equidad de BPR (H9 falla en los tres; PRISM por poco) |
 | 4 · réplica en KuaiRand-Pure | `PREREGISTRO_ANEXO_ESTUDIO4.md` (commit `e279422`, enmienda 1 en `f93c313`, 2026-10-18) | piloto 0 (solo tiempos), evaluación 40–49 | Se replica el hallazgo central: ρ(época, Gini) mediana −1,000 (H10) y Patience con +0,063 de Gini frente a Full (H11). Además, con prueba aleatoria la precisión no cae al entrenar |
+| 5 · FAER-S (selección de checkpoint) | `PREREGISTRO_ANEXO_ESTUDIO5.md` (commit `3a22645`, 2026-11-30) | evaluación 50–59 (nuevas) | FAER-S baja el Gini −0,0012 [IC −0,0023, −0,0003] con la misma energía que Patience, pero H12 no llega a significancia (p = 0,0625: solo 5 de 10 semillas cambian de checkpoint). H13 pasa (NDCG −0,67%, IC [−1,24%, −0,19%]). En KuaiRand (ya observado): −0,0032, p = 0,008 |
+| 6 · acoplamiento carbono–equidad | `PREREGISTRO_ANEXO_ESTUDIO6.md` (commit `9e3afff`, 2026-11-30) | 50–59 (principal), KuaiRand 40–49, KuaiRec 10–19 (exploratorio) | En MF de KuaiRec, H14–H15 no son evaluables (GES para igual en todos los países en 9 de 10 semillas: el costo por época de MF es muy pequeño para que el umbral dependa de la red). Donde el costo por época es mayor, la equidad sí depende del país: LightGCN (exploratorio) ρ = +0,97 y 0,053 más de Gini en Sudáfrica que en Noruega; KuaiRand ρ = +0,82, +0,016 (p_Holm = 0,0625, 6 evaluables). FAER, GES-norm y Patience son idénticos en los 16 países (H16) |
 
 ## Fases y archivos
 
@@ -54,6 +56,24 @@ Apoyo: `study3.py` (nombres de corridas y la frontera de `bpr`), `tests/make_fak
 | Tabla para el artículo | `21_study4_paper_table.py` | lo anterior | `paper/table_study4*.csv`, `paper/table_study4.md` |
 
 Apoyo: `study4.py` (métricas por época: NDCG entre los videos aleatorios, Gini y cobertura sobre todo el catálogo), `tests/make_fake_kuairand.py` (KuaiRand falso para probar). KuaiRand-Pure se descarga de Zenodo (registro 10439422) y no se versiona; licencia CC BY-SA 4.0 según su `LICENSE` y la web, CC BY 4.0 según Zenodo.
+
+### Estudio 5
+
+| Paso | Archivo | Entra | Sale |
+|---|---|---|---|
+| Regla FAER-S | `faer_s.py` (`--selftest`) | un log por época | época de Patience y época elegida |
+| Entrenar | `03_train_log.py --study5` (lo lanza `run_study5.sh`, que comprueba la corriente) | `dataset.npz` | `logs_v5/mf_seed{50..59}.csv` |
+| H12 y H13 | `22_study5_evaluate.py` | logs_v5 (y logs_v4, descriptivo) | `22_tests.json`, `22_table.csv`, `22_per_seed.csv`, `22_price_country.csv`, `paper/table_study5.md` |
+
+Apoyo: `tests/make_fake_logs_v5.py` (logs falsos para probar 22 y 23).
+
+### Estudio 6
+
+| Paso | Archivo | Entra | Sale |
+|---|---|---|---|
+| GES por país y H14–H16 | `23_study6_country.py` | logs_v5, logs_v4, logs (10–19), `04_calibration.json`, intensidades en `config.yaml → study6` | `23_tests.json`, `23_per_seed*.csv`, `figures/C7_carbon_fairness.*`, `paper/table_study6.md` |
+
+El exploratorio previo es `099_country_carbon.py` (figuras en `results/country/`).
 
 ### Figuras y auditoría
 
@@ -121,3 +141,13 @@ En git se versionan las curvas por época (`results/logs*/*.csv`, `*_meta.json`,
 14. **Catálogo de 7.344 videos, no 7.551.** Los archivos tienen 7.583 videos; 239 solo aparecen en filas con `duration_ms ≤ 0`, que el anexo manda descartar (28.874 filas normales y 36.920 aleatorias).
 15. **Misma plataforma que KuaiRec** (Kuaishou, mismo grupo de autores): la réplica cubre otros usuarios, otro periodo y otra forma de prueba, pero no otro dominio. Yahoo! R3 queda como trabajo futuro.
 16. **La semilla piloto (0) solo se usó con `--timing`** (5 épocas, sin guardar ni mostrar métricas de prueba).
+
+### Estudios 5 y 6
+
+17. **Estudio 5 · el piso de 0,95 se eligió tras una simulación exploratoria con las semillas 10–19** (también se probó 0,98). Por eso la confirmación usa semillas nuevas (50–59). Con la regla principal, las semillas 10–19 daban −0,0006 (p = 0,125). Todo está declarado en el anexo.
+18. **Estudio 5 · H12 no puede ser significativa si menos de 6 semillas cambian de checkpoint.** El Wilcoxon de 5 diferencias distintas de cero tiene p mínimo de 0,0625, y eso fue justo lo que pasó: 5 de 10 semillas, todas con menos Gini. No se cambia la conclusión: H12 no se cumple.
+19. **Estudio 5 · LightGCN no se corrió** (el anexo lo declara).
+20. **Estudio 5 · el log de entrenamiento imprime el Gini de prueba cada 10 épocas.** Algunas de esas líneas se vieron al comprobar el avance, antes de escribir el anexo del Estudio 6. Nunca se calculó una parada de GES antes de commitear ese anexo (la auditoría compara las horas).
+21. **Estudio 6 · el resultado principal es "no evaluable", el caso previsto en el anexo.** Solo la semilla 50 tiene paradas distintas entre países (ρ = −0,80). La evidencia de que la equidad depende del país viene de conjuntos ya observados: LightGCN 10–19 y KuaiRand 40–49. Debe presentarse como exploratoria o secundaria, no como confirmada.
+22. **`099_country_carbon.pY` se renombró a `.py`** (commit `3a22645`). `03_train_log.py` ganó la opción `--study5`; con las opciones por defecto no cambia nada (la auditoría lo avisa como "solo opciones nuevas").
+
