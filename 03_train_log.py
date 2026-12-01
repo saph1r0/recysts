@@ -21,6 +21,7 @@ Estudio 3 (una corrida por llamada; ver PREREGISTRO_ANEXO_ESTUDIO3.md y run_stud
   Sin --study3 el comportamiento es EXACTAMENTE el de los Estudios 1 y 2.
 """
 import argparse
+from pathlib import Path
 import time
 
 import numpy as np
@@ -55,6 +56,8 @@ ap.add_argument("--timing", action="store_true",
 ap.add_argument("--energy-rerun", action="store_true",
                 help="Estudio 3: vuelve a medir SOLO la energía de una corrida de evaluación ya hecha; "
                      "guarda en results/logs_v3_energy_rerun/ y nunca toca logs_v3/")
+ap.add_argument("--study5", action="store_true",
+                help="Estudio 5: MF con semillas nuevas (50-59), guarda en logs_v5/; una sola vez por semilla")
 args = ap.parse_args()
 V2 = cfg["faer_v2"] if args.v2 else None
 S3 = cfg["study3"] if args.study3 else None
@@ -80,6 +83,24 @@ if S3:
         P["logs_dir"] = P["results_dir"] / "logs_v3_energy_rerun"
         P["logs_dir"].mkdir(parents=True, exist_ok=True)
     P["logs_dir"].mkdir(parents=True, exist_ok=True)
+S5 = cfg["study5"] if args.study5 else None
+if S5:
+    import subprocess
+    if args.v2 or S3 or args.model not in (None, *S5["models"]) or args.seed not in S5["evaluation_seeds"]:
+        ap.error(f"--study5 es solo para {S5['models']} con una semilla de {S5['evaluation_seeds']}")
+    if args.epochs != T["max_epochs"]:
+        ap.error("--study5 entrena todas las épocas")
+    P["logs_dir"] = P["logs_v5_dir"]
+    P["logs_dir"].mkdir(parents=True, exist_ok=True)
+    for f in ("PREREGISTRO_ANEXO_ESTUDIO5.md", "faer_s.py"):
+        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", f], cwd=Path(__file__).resolve().parent, capture_output=True)
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", f], cwd=Path(__file__).resolve().parent,
+                               capture_output=True, text=True)
+        if tracked.returncode != 0 or dirty.stdout.strip():
+            raise SystemExit(f"{f} debe estar commiteado (y sin cambios) antes de las semillas del Estudio 5.")
+    for m in S5["models"]:
+        if (P["logs_dir"] / f"{m}_seed{args.seed}.csv").exists():
+            raise SystemExit(f"{m}_seed{args.seed} ya existe en logs_v5/: las semillas de evaluación NO se repiten.")
 if V2:
     from faer_v2 import make_context, epoch_metrics
     P["logs_dir"] = P["logs_v2_dir"]          # logs del Estudio 2 separados del Estudio 1
@@ -249,7 +270,7 @@ if __name__ == "__main__":
     if S3:
         run(S3["model"], args.seed, args.epochs)
         raise SystemExit(0)
-    models = [args.model] if args.model else (V2["models"] if V2 else T["models"])
+    models = [args.model] if args.model else (V2["models"] if V2 else S5["models"] if S5 else T["models"])
     seeds = [args.seed] if args.seed is not None else (
         V2["calibration_seeds"] + V2["evaluation_seeds"] if V2
         else T["calibration_seeds"] + T["evaluation_seeds"])

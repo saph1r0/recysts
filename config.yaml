@@ -9,6 +9,7 @@ paths:
   logs_dir:      results/logs          # curvas por época (fase 4)
   logs_v2_dir:   results/logs_v2       # Estudio 2 (03_train_log.py --v2)
   logs_v3_dir:   results/logs_v3       # Estudio 3 (03_train_log.py --study3)
+  logs_v5_dir:   results/logs_v5       # Estudio 5 (03_train_log.py --study5)
   results_dir:   results
 
 device: mps                            # mps (Mac M4) | cuda | cpu
@@ -119,3 +120,13 @@ study4:
   ndcg_min_users: 500                             # piso: con menos, el NDCG de prueba es solo descriptivo
   pilot_seed: 0                                   # solo --timing, pocas épocas
   evaluation_seeds: [40, 41, 42, 43, 44, 45, 46, 47, 48, 49]
+
+# ── Estudio 5 · FAER-S, selección de checkpoint (PREREGISTRO_ANEXO_ESTUDIO5.md) ──
+# Fijado en el anexo: NO cambiar después del commit del anexo.
+study5:
+  models: [mf]                                    # LightGCN no se corre (declarado)
+  calibration_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]   # solo comprobación en validación (logs_v2/)
+  evaluation_seeds: [50, 51, 52, 53, 54, 55, 56, 57, 58, 59]   # nuevas, una sola vez
+  ndcg_floor: 0.95                                # NDCG val del checkpoint >= 95% del máximo ya visto
+  weights: {accuracy: 0.5, fairness: 0.5}         # pesos de la Ec. 3 de Kpatcha (2025)
+
